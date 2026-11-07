@@ -6,7 +6,70 @@ All notable changes to this project will be documented in this file
 
 ### Added
 
+- **External repository** option restored: Repositories can now be cloned to or created in an external, shared folder under Device › PasswordStore. However, "All files access" permission must be granted from within the app or via Settings -> Apps -> Special app access. The permission is required to view and edit externally added (via Syncthing, for example) pass files.
+
+### Fixed
+
+- Committer email, allow setting empty value in Git configuration; `aps@<device model>` used as default
+- Host key verification failure when using Keystore-native SSH key
+
+## [2.0.3] - 2026-10-02
+
+### Added
+
+- Show SSH authentication banner sent by the server
+
+### Fixed
+
+- autofill-parser: on some login forms, the "Create entry" button was not shown in the keyboard's suggestions strip
+- On the New password UI, input fields are now correctly checked for presence of filled-in values
+- "Nearby devices" permission on Android 17+: connection test and request for user consent fixed
+
+## [2.0.2] - 2026-09-15
+
+### Added
+
+- Verify authenticity of passkey requesting apps against Google's and Bitwarden's allow lists and via asset links
+- Autofill suggestions sorted by most recent usage, the newest at the top
+- Autofill app setting "Ask to save passwords"
+
+### Fixed
+
+- Alert dialogs no longer get clipped by the keyboard on short screens
+- During PGP key selection, pressing the system navigation bar's back-button instead of the action bar's back arrow did not select the checkmarked key(s)
+- The selected password file organisation (in General settings) is now honoured when new entries are manually created
+- During autofill, login form fields are now pre-filled with the newly created credentials
+- In case of file (`.../example.org/john@doe.org.gpg`) and dir-based (`.../example.org/john@doe.org/password.gpg`) password file organisation, the subfolder structure is now preserved when modifying the suggested destination folder on the "New password" form
+- Improved credential lookup for autofill, now based on origin (web/app form) and independent from current password file organisation setting
+- After reaching a soft-keyboard-dependent number of autofill suggestion buttons, the Search button became inaccessible. Now, the display of suggestions switches automatically to popup mode, where suggestions are shown in a scrollable box above the input field
+- Prevent autofill of username/password forms with passkey data
+- After manually entering username and password into a web form and submitting it, the password-saving UI is now suppressed if a file named `.../<origin>/<username>.gpg` or `.../<origin>/<username>/password.gpg` already exists in the repository
+- Request `ACCESS_LOCAL_NETWORK` runtime permission if needed during Git operations on Android 17+ devices
+
+## [2.0.1] - 2026-08-07
+
+### Fixed
+
+- Autofill fast unlocking setup: PIN setting dialog/biometric prompt were not shown after passphrase verification
+- Shortcuts on the home screen (pinned passwords) were pointing to the containing folder, not the actual password
+- There is now one fast unlocking PIN per PGP ID to prevent password leakage in case of folders that were initialised with different PGP IDs
+- Failing SSH connection on Android 17 devices with servers in a local network; `ACCESS_LOCAL_NETWORK` permission added to manifest
+
+## [2.0.0] - 2026-07-26
+
+### Added
+
+- **Passkey support**, available on devices with **Android 14** and above;<br/>
+  Supported passkey types: **ES256**, **Ed25519** and **RS256**; selection upon passkey creation, based on the relying party's preference order;<br/>
+  Android Credential Manager integration: handling passkey creation and authentication requests from browsers and native apps
+
+## [1.16.4] - 2026-07-10
+
+### Added
+
 - Search result filter options "exact match" and "fuzzy" in Settings --> General
+- PGP Manager now imports all keys from multi-key backups, such as those produced with OpenKeychain (previously, only the first key was imported)
+- Option to generate Ed25519 SSH keys restored
 
 ### Changed
 
@@ -16,6 +79,7 @@ All notable changes to this project will be documented in this file
 ### Fixed
 
 - Accidental overwriting of existing password items of same file name after editing
+- Empty preference value after fresh install for PIN/biometrics expiration timeout may cause the app to crash
 
 ## [1.16.3] - 2026-04-15
 
@@ -662,7 +726,12 @@ All notable changes to this project will be documented in this file
 
 - Fix elements overlapping.
 
-[unreleased]: https://github.com/agrahn/Android-Password-Store/compare/v1.16.3...HEAD
+[unreleased]: https://github.com/agrahn/Android-Password-Store/compare/v2.0.3...HEAD
+[2.0.3]: https://github.com/agrahn/Android-Password-Store/compare/v2.0.2...v2.0.3
+[2.0.2]: https://github.com/agrahn/Android-Password-Store/compare/v2.0.1...v2.0.2
+[2.0.1]: https://github.com/agrahn/Android-Password-Store/compare/v2.0.0...v2.0.1
+[2.0.0]: https://github.com/agrahn/Android-Password-Store/compare/v1.16.4...v2.0.0
+[1.16.4]: https://github.com/agrahn/Android-Password-Store/compare/v1.16.3...v1.16.4
 [1.16.3]: https://github.com/agrahn/Android-Password-Store/compare/v1.16.2...v1.16.3
 [1.16.2]: https://github.com/agrahn/Android-Password-Store/compare/v1.16.1...v1.16.2
 [1.16.1]: https://github.com/agrahn/Android-Password-Store/compare/v1.16.0...v1.16.1

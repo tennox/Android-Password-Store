@@ -3,7 +3,7 @@
   ~ SPDX-License-Identifier: GPL-3.0-only
   -->
 
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
   <plurals name="delete_title">
     <item quantity="one">%d Element ausgewählt</item>
@@ -14,15 +14,16 @@
 
   <string name="action_settings">Einstellungen</string>
   <string name="dialog_delete_title">Ordner existiert bereits</string>
-  <string name="dialog_delete_msg">Zielordner existiert bereits. Die aktuelle Version unterstützt nur eine einzige Datenquelle. Möchten Sie die aktuelle Datenquelle löschen?\n(%1$s)</string>
+  <string name="dialog_delete_msg">Möchten Sie das lokale Password-Repository wirklich löschen?\n\n%1$s</string>
   <string name="dialog_delete">Ordner löschen</string>
-  <string name="dialog_do_not_delete">Abbruch</string>
-  <string name="title_activity_git_clone">Repository-Informationen</string>
+  <string name="dialog_do_not_delete">Abbrechen</string>
+  <string name="title_activity_git_remote">Remote-Repository</string>
   <string name="title_activity_git_config">Git-Konfiguration</string>
   <string name="title_activity_git_log">Commit-Log</string>
 
   <!-- Password Store -->
-  <string name="creation_dialog_text">Bitte klonen oder erstellen Sie ein neues Repository, bevor Sie ein Passwort hinzufügen oder eine Synchronisations-Operation durchführen wollen.</string>
+  <string name="creation_dialog_text">Password Store ist nicht vollständig eingerichtet. Bitte klonen oder erstellen Sie ein neues Repository, bevor Sie ein Passwort hinzufügen oder eine Synchronisations-Operation durchführen.</string>
+  <string name="delete_dialog_title">Löschen bestätigen</string>
   <plurals name="delete_dialog_text">
     <item quantity="one">Möchten Sie das ausgewählte Element wirklich löschen?</item>
     <item quantity="other">Möchten Sie die %d ausgewählten Elemente wirklich löschen?</item>
@@ -38,17 +39,21 @@
   <string name="password_move_error_message">Verschieben von %1$s nach %2$s fehlgeschlagen.</string>
 
   <!-- git commits -->
-  <string name="git_commit_add_text">Füge erstelltes Passwort für %1$s mittels Android Password Store hinzu.</string>
-  <string name="git_commit_edit_text">Bearbeite das Passwort für %1$s mittels Android Password Store.</string>
-  <string name="git_commit_remove_text">%1$s aus Android Password Store entfernen.</string>
-  <string name="git_commit_move_text">Benenne %1$s in %2$s um.</string>
-  <string name="git_commit_move_multiple_text">Verschiebe mehrere Passwörter nach %1$s.</string>
+  <string name="git_commit_add_text">Neues Passwort %1$s mit Android Password Store hinzugefügt</string>
+  <string name="git_commit_edit_text">Bestehendes Passwort %1$s in Android Password Store bearbeitet</string>
+  <string name="git_commit_add_passkey_text">Neuen Passkey %1$s mit Android Password Store hinzugefügt</string>
+  <string name="git_commit_edit_passkey_text">Bestehenden Passkey %1$s in Android Password Store bearbeitet</string>
+  <string name="git_commit_remove_text">%1$s aus Android Password Store entfernt</string>
+  <string name="git_commit_move_text">%1$s in %2$s umbenannt</string>
+  <string name="git_commit_move_multiple_text">Mehrere Passwörter nach %1$s verschoben</string>
   <string name="git_commit_gpg_id">Initialisiere PGP-IDs in %1$s.</string>
 
   <!-- PGPHandler -->
   <string name="clipboard_copied_text">In die Zwischenablage kopiert.</string>
+  <string name="empty_name_toast_text">Bitte setzen Sie einen Namen.</string>
   <string name="file_toast_text">Bitte setzen Sie einen Dateinamen.</string>
   <string name="empty_toast_text">Sie müssen mindestens ein Passwort oder Zusatzangaben eintragen.</string>
+  <string name="empty_username_toast_text">Bitte setzen Sie einen Benutzernamen.</string>
 
   <!-- Git Async Task -->
   <string name="jgit_error_dialog_title">Es ist ein Fehler während der Git-Operation aufgetreten</string>
@@ -66,8 +71,8 @@
   <!-- Clone fragment -->
 
   <string name="server_url">Repository-URL</string>
-
   <string name="connection_mode">Authentifizierungsmethode</string>
+  <string name="show_server_response">Serverbanner anzeigen (wenn vorhanden)</string>
 
   <!-- Git Config fragment -->
   <string name="git_user_name_hint">Benutzername</string>
@@ -78,9 +83,10 @@
   <!-- PGP Handler -->
   <string name="crypto_name_hint">Name</string>
   <string name="crypto_username_hint">Benutzername</string>
+  <string name="crypto_filename_hint">Dateiname</string>
   <string name="crypto_pass_label">Passwort</string>
   <string name="crypto_extra_label">Zusätzliche Angaben</string>
-  <string name="crypto_encrypt_username_label">Benutzername verschlüsseln</string>
+  <string name="crypto_insert_username_label">Benutzernamen einfügen</string>
   <string name="crypto_select">Auswählen</string>
   <string name="crypto_save">Speichern</string>
   <string name="crypto_save_and_copy">Speichern und kopieren</string>
@@ -91,12 +97,13 @@
   <string name="username">Benutzername</string>
   <string name="otp_label_format">OTP (läuft in %ds ab)</string>
   <string name="edit_password">Passwort bearbeiten</string>
+  <string name="edit_passkey">Passkey bearbeiten</string>
   <string name="copy_password">Passwort kopieren</string>
   <string name="share_as_plaintext">Als Klartext teilen</string>
+  <string name="created_date">erstellt am %s</string>
 
   <!-- Preferences -->
   <string name="pref_category_repository_title">Repository</string>
-  <string name="pref_edit_git_server_settings">Git-Server-Einstellungen</string>
   <string name="pref_git_server_auth_key">Authentifizierungsschlüssel</string>
   <string name="pref_edit_git_config">Lokale Git-Konfiguration &amp; Dienstprogramme</string>
   <string name="pref_ssh_use_pgp_key_title">PGP-Schlüssel verwenden</string>
@@ -116,6 +123,7 @@
   <string name="ssh_key_import_error_not_an_ssh_key_message">Die ausgewählte Datei scheint kein privater SSH-Schlüssel zu sein.</string>
   <string name="ssh_use_pgp_key_error_no_authkey_message">Der ausgewählte PGP-Schlüssel stellt keinen zur Authentifizierung geeigneten Unterschlüssel bereit.</string>
   <string name="ssh_use_pgp_key_error_unlocking_from_keystore_message">Fehler beim Entsperren des Authentifizierungsschlüssels aus dem Android Keystore.</string>
+  <string name="ssh_use_pgp_key_error_unlocking_wrapped_ed25519_message">Fehler beim Entsperren des Authentifizierungsschlüssels.</string>
   <string name="ssh_use_pgp_key_error_unlocking_pgp_auth_subkey_message">Fehler beim Entsperren des Authentifizierungs-Unterschlüssels aus dem PGP-Schlüssel.</string>
   <string name="ssh_key_success_dialog_title">SSH-Schlüssel importiert</string>
   <string name="ssh_key_error_dialog_title">Schlüssel-Importfehler</string>
@@ -128,12 +136,15 @@
   <string name="pref_file_first_sort_order">Dateien zuerst</string>
   <string name="pref_type_independent_sort_order">typunabhängig</string>
   <string name="pref_recently_used_sort_order">Zuletzt verwendet</string>
-  <string name="pref_category_autofill_title">Automatisch ausfüllen</string>
+  <string name="pref_category_autofill_title">Automatisches Ausfüllen</string>
   <string name="pref_autofill_enable_title">Autofill aktivieren</string>
+  <string name="pref_autofill_ask_save_passwords_title">Fragen, ob Passwörter gespeichert werden sollen</string>
   <string name="pref_category_misc_title">Verschiedenes</string>
   <string name="pref_clear_clipboard_title">Zwischenablagenverlauf umgehen</string>
   <string name="pref_clear_clipboard_summary">Zwischenablagenverlauf (Samsung-Geräte, Gboard) mit Zufallszahlen überschreiben, um ggf. bestehende Passwörter zu entfernen.</string>
-  <string name="pref_git_delete_repo_summary">Lösche das lokale (versteckte) Repository.</string>
+  <string name="pref_git_delete_repo_summary">Löscht das versteckte, app-interne Repository.</string>
+  <string name="prefs_external_repository_title">Externes Repository</string>
+  <string name="prefs_external_repository_summary">Das Passwort-Repository befindet sich in einem freigegebenen Ordner, auf den auch andere Apps zugreifen können.</string>
   <string name="prefs_export_passwords_title">Passwörter exportieren</string>
   <string name="prefs_export_passwords_summary">Exportiert das Password-Repository in ein externes Verzeichnis.</string>
   <string name="prefs_export_passwords_dialog_title">Passwörter werden exportiert</string>
@@ -191,6 +202,7 @@
 
   <string name="ssh_keygen_explanation_rsa"><b>RSA (3072 Bit)</b>\nWird von allen Servern unterstützt, allerdings ist die Authentifizierung recht langsam.</string>
   <string name="ssh_keygen_explanation_ecdsa"><b>ECDSA (NIST P-256)</b>\nSchnelle Authentifizierung, unterstützt von den meisten Servern, die noch Updates erhalten.</string>
+  <string name="ssh_keygen_explanation_ed25519"><b>Ed25519</b>\nSchnelle Authentifizierung, aber nur von moderneren Servern unterstützt</string>
   <string name="ssh_keygen_existing_title">SSH-Schlüssel ersetzen</string>
   <string name="ssh_keygen_existing_message">Existierenden SSH-Schlüssel ersetzen? Möglicherweise verlieren Sie den Zugriff auf Ihren Server.</string>
   <string name="ssh_keygen_replace_with_pgp_key_message">Es existiert bereits ein SSH-Schlüssel. Möchten Sie diesen entfernen und stattdessen einen PGP-Schlüssel zur Authentifizierung verwenden? Möglicherweise verlieren Sie den Zugriff auf Ihren Server.</string>
@@ -208,7 +220,8 @@
   <string name="dialog_ok">OK</string>
   <string name="dialog_yes">Ja</string>
   <string name="dialog_no">Nein</string>
-  <string name="dialog_cancel">Abbruch</string>
+  <string name="dialog_cancel">Abbrechen</string>
+  <string name="dialog_continue">Weiter</string>
   <string name="git_sync">Synchronisiere Repository</string>
   <string name="git_pull">Git Pull</string>
   <string name="git_push">Git Push</string>
@@ -216,6 +229,8 @@
   <string name="git_log">Commit-Log anzeigen</string>
   <string name="show_password_pref_title">Zeige das Passwort</string>
   <string name="show_password_pref_summary">Soll das entschlüsselte Passwort sichtbar sein? Dies deaktiviert nicht das Kopieren.</string>
+  <string name="show_extra_content_pref_title">Zusatzangaben anzeigen</string>
+  <string name="show_extra_content_pref_summary">Soll der Inhalt des Felds mit den Zusatzangaben nach dem Entschlüsseln angezeigt werden?</string>
   <string name="fast_unlock_pref_title">Schnelles Entsperren von Einträgen</string>
   <string name="pwd_generate_button">Erstellen</string>
   <string name="refresh_list">Liste aktualisieren</string>
@@ -225,17 +240,16 @@
   <!-- Oreo Autofill -->
   <string name="oreo_autofill_select_and_fill_into">Eintrag zum Ausfüllen auswählen</string>
   <string name="oreo_autofill_strict_domain_search">Phishing-resistente Suche</string>
-  <string name="oreo_autofill_match_with">Übereinstimmung mit %1$s</string>
-  <string name="oreo_autofill_matches_clear_existing">Bestehende Übereinstimmungen löschen</string>
+  <string name="oreo_autofill_match_with">Schnellauswahltaste für %1$s hinzufügen</string>
+  <string name="oreo_autofill_matches_clear_existing">Schnellauswahltasten entfernen</string>
   <string name="oreo_autofill_filter_no_results">Keine Ergebnisse</string>
   <string name="oreo_autofill_search_in_store">Eintrag suchen</string>
   <string name="oreo_autofill_save_internal_error">Speichern aufgrund eines internen Fehlers fehlgeschlagen.</string>
   <string name="oreo_autofill_save_app_not_supported">Diese App wird derzeit nicht unterstützt.</string>
   <string name="oreo_autofill_save_passwords_dont_match">Die Passwörter stimmen nicht überein.</string>
   <string name="oreo_autofill_generate_password">Passwort erstellen…</string>
-  <string name="oreo_autofill_max_matches_reached">Maximale Anzahl an Übereinstimmungen (%1$d) erreicht; lösche Übereinstimmungen, bevor neue hinzugefügt werden.</string>
-  <string name="oreo_autofill_warning_publisher_header">Der Hersteller dieser App hat sich geändert, seit Sie einen Eintrag zum Passwort-Speicher mit ihr verknüpft haben: </string>
-  <string name="oreo_autofill_warning_publisher_footer"><b>Die derzeit installierte App versucht, Ihre Anmeldeinformationen zu stehlen, indem sie vorgibt, eine vertrauenswürdige App zu sein.</b>\n\nVersuchen Sie, die App zu deinstallieren und installieren Sie sie erneut aus einer vertrauenswürdigen Quelle wie dem Play Store, Amazon Appstore, F-Droid oder dem Shop Ihres Telefonherstellers.</string>
+  <string name="oreo_autofill_warning_publisher_header">Der Signatur dieser App hat sich geändert, seit Sie einen Eintrag zum Passwort-Speicher mit ihr verknüpft haben:</string>
+  <string name="oreo_autofill_warning_publisher_footer"><b>Die derzeit installierte App versucht, Ihre Anmeldeinformationen zu stehlen, indem sie vorgibt, eine vertrauenswürdige App zu sein.</b>\n\n Es wird dringend empfohlen, die App zu deinstallieren und aus einer vertrauenswürdigen Quelle wie dem Play Store, Amazon Appstore, F-Droid oder dem Shop Ihres Telefonherstellers erneut zu installieren.</string>
   <string name="oreo_autofill_warning_publisher_install_time">Installiert: %1$s</string>
 
   <string name="oreo_autofill_warning_publisher_advanced_info_template">Paket:\n%1$s\n\nHash:\n%2$s</string>
@@ -251,11 +265,12 @@
   <string name="oreo_autofill_flaky_fill_support">Passwörter ausfüllen (manchmal kann ein Neustart des Browsers erforderlich sein)</string>
   <string name="oreo_autofill_no_support">Kein Support</string>
   <string name="oreo_autofill_enable_dialog_description">Password Store kann das Ausfüllen von Anmeldeformularen und sogar das Speichern von Anmeldedaten in Apps oder auf Webseiten übernehmen.</string>
-  <string name="oreo_autofill_enable_dialog_instructions">Tippen Sie auf OK, um diese Funktion zu aktivieren und um zu den Autofill-Einstellungen zu gelangen. Dort wählen Sie \"Password Store\" aus der Liste und bestätigen mit \"OK\".</string>
-  <string name="oreo_autofill_enable_dialog_installed_browsers">Autofill-Unterstützung mit installierten Browsern: </string>
+  <string name="oreo_autofill_enable_dialog_instructions">Tippen Sie auf OK, um diese Funktion zu aktivieren und um zu den Autofill-Einstellungen zu gelangen. Dort wählen Sie „Password Store“ aus der Liste und bestätigen mit „OK“.\n\nIn einigen Browsern muss zudem die Option „Autofill mit einem anderen Dienst“ oder Ähnliches aktiviert werden.</string>
+  <string name="oreo_autofill_enable_dialog_installed_browsers">Autofill-Unterstützung mit installierten Browsern:</string>
 
   <string name="ssh_key_does_not_exist">Der private SSH-Schlüssel konnte nicht geöffnet werden. Bitte überprüfen Sie, ob die Datei existiert.</string>
   <string name="new_password_title">Neues Passwort</string>
+  <string name="new_passkey_title">Neuer Passkey</string>
   <string name="git_tools">Hilfsmittel</string>
   <string name="abort_rebase">Rebase abbrechen und neuen Branch pushen</string>
   <string name="reset_to_remote">Hard Reset auf Remote-Branch</string>
@@ -294,7 +309,9 @@
   <string name="git_server_hostkey_dialog_title">Fingerabdruck des %s-Hostschlüssels</string>
   <string name="git_server_hostkey_dialog_message">%s\n\nÜberprüfen Sie die Korrektheit des Fingerabdrucks vor dem Verbinden.</string>
   <string name="git_server_hostkey_dialog_connect">Verbinden</string>
-  <string name="git_server_hostkey_dialog_abort">Abbruch</string>
+  <string name="git_server_hostkey_dialog_abort">Abbrechen</string>
+  <string name="git_server_response_dialog_title">Serverbanner</string>
+  <string name="git_server_response_dialog_do_not_show_again">Nicht mehr anzeigen</string>
   <string name="git_server_config_save_success">Konfiguration erfolgreich gespeichert</string>
   <string name="git_server_config_save_error">Die angegebene Repository-URL ist ungültig.</string>
   <string name="git_server_config_save_missing_username_https">Bitte geben Sie den HTTPS-Benutzernamen in der Form https://username@example.com/… an.</string>
@@ -312,7 +329,7 @@
   <string name="bottom_sheet_create_pgp_key">Neuen Schlüssel erstellen</string>
   <string name="pref_debug_logging_summary">Debug-Ausgaben aktivieren (Erfordert Neustart der App).</string>
   <string name="pref_debug_logging_title">Debug-Logging</string>
-  <string name="preference_default_username_summary">Kann die Autofill-Funktion den Benutzernamen nicht aus dem Inhalt einer Passwortdatei abrufen, wird der hier angegebene Wert verwendet.</string>
+  <string name="preference_default_username_summary">Kann die Autofill-Funktion den Benutzernamen nicht aus dem Inhalt oder dem Kontext einer Passwortdatei ermitteln, wird der hier angegebene Wert verwendet.</string>
   <string name="preference_default_username_title">Standard-Benutzername</string>
   <string name="git_operation_hint_password">Passwort</string>
   <string name="preference_custom_public_suffixes_title">Benutzerdefinierte Domains</string>
@@ -326,8 +343,8 @@
   <string name="password_creation_file_encryption_succeeded_ids_message">Eintrag erfolgreich verschlüsselt für\n%1$s</string>
   <string name="password_creation_file_encryption_failed_ids_message">\n\nVerschlüsselung fehlgeschlagen für%1$s</string>
   <string name="password_creation_file_encryption_failed_expired_key">Schlüssel abgelaufen</string>
-  <string name="password_creation_file_write_fail_message">Fehler beim Speichern der Passwortdatei im Password Store, bitte versuchen Sie es erneut.</string>
-  <string name="password_creation_unusable_encryption_key_error_message">Verschlüsseln fehlgeschlagen. Überprüfen Sie Ablaufdatum und Widerrufstatus der PGP-Schlüssel mithilfe eines externen Programms.</string>
+  <string name="password_creation_file_write_fail_message">Fehler beim Speichern der verschlüsselten Datei im Password Store, bitte versuchen Sie es erneut.</string>
+  <string name="password_creation_unusable_encryption_key_error_message">Verschlüsseln fehlgeschlagen. Überprüfen Sie Ablaufdatum und Widerrufsstatus der PGP-Schlüssel mithilfe eines externen Programms.</string>
   <string name="password_creation_no_keys_provided_message">Keine passenden PGP-Schlüssel gefunden.</string>
   <string name="password_creation_duplicate_error">Datei existiert bereits, bitte verwenden Sie einen anderen Dateinamen.</string>
   <string name="add_otp">OTP hinzufügen</string>
@@ -338,26 +355,37 @@
   <string name="empty_gpg_id">.gpg-id wurde gefunden, ist jedoch leer.</string>
   <string name="missing_gpg_id">.gpg-id wurde nicht gefunden.</string>
   <string name="short_gpg_id">.gpg-id wurde gefunden, enthält jedoch eine kurze Hex-ID, die nicht unterstützt wird.</string>
-  <string name="invalid_filename_text">Dateiname darf kein \'/\' enthalten; Verzeichnis oben setzen.</string>
+  <string name="invalid_filename_text">Der Dateiname darf kein ‚/‘ enthalten; Verzeichnis oben setzen.</string>
+  <string name="invalid_name_text">Der Name darf kein ‚/‘ enthalten; Verzeichnis oben setzen.</string>
+  <string name="invalid_username_text">Der Benutzername darf kein ‚/‘ enthalten.</string>
   <string name="directory_hint">Ordner</string>
   <string name="new_folder_set_gpg_key">PGP-Schlüssel für Ordner festlegen</string>
 
   <!-- Password decryption failure -->
-  <string name="password_decryption_no_decryption_key">Entschlüsseln fehlgeschlagen. Kein geeigneter geheimer Schlüssel gefunden.</string>
+  <string name="password_decryption_no_decryption_key">Entschlüsseln fehlgeschlagen. Kein geeigneter geheimer Schlüssel gefunden</string>
   <string name="password_decryption_unknown_error">Unbekannter Fehler beim Entschlüsseln</string>
+  <string name="password_decryption_no_autofill_with_passkey_error">Automatisches Ausfüllen mit Passkey-Daten nicht möglich</string>
 
   <!-- GitException messages -->
   <string name="git_unknown_error">Unbekannter Fehler</string>
-  <string name="git_pull_rebase_fail_error">Pull fehlgeschlagen. Sie befinden sich in einem abgelösten Head. Speichern Sie die Änderungen in \"Einstellungen &gt; Lokale Git-Konfiguration &amp; Dienstprogramme\" auf das Remote-Repository in einem neuen Branch und lösen Sie den Konflikt auf Ihrem Computer auf.</string>
+  <string name="git_pull_rebase_fail_error">Pull fehlgeschlagen. Sie befinden sich in einem abgelösten Head. Verwenden Sie\n\n\tEinstellungen › Repository › Lokale Git-Konfiguration &amp; Dienstprogramme › Rebase abbrechen und neuen Branch pushen\n\n, um die Änderungen in einem neuen Branch des Remote-Repositorys zu speichern, und lösen Sie den Konflikt dort.</string>
   <string name="git_pull_merge_fail_error">Merge fehlgeschlagen. Sie befinden sich in einem Konflikt. TODO: Wiederherstellungsmethode hinzufügen.</string>
 
-  <string name="git_push_nff_error">Push wurde vom Remote abgelehnt. Führen Sie den Pull vor dem Push aus. Sie können \"Synchronisieren\" statt Pull/Push nutzen, da es beides implementiert.</string>
+  <string name="git_push_nff_error">Push wurde vom Remote abgelehnt. Führen Sie den Pull vor dem Push aus. Sie können Synchronisieren statt Pull/Push nutzen, da es beides implementiert.</string>
   <string name="git_push_generic_error">Push wurde von Remote abgelehnt, Grund: %1$s</string>
   <string name="git_push_other_error">Remote hat den Push abgelehnt. Prüfen Sie die Variable receive.denyNonFastForwards in der Konfigurationsdatei des Ziel-Repositorys.</string>
   <string name="git_unknown_host">Unbekannter Host: %1$s</string>
+  <string name="git_local_network_unreachable_dialog_title">Server nicht erreichbar</string>
+  <string name="git_local_network_unreachable_dialog_message">Falls sich der Server %1$s im lokalen Netz befindet, muss die Berechtigung „Geräte in der Nähe“ erteilt werden.</string>
+  <string name="git_local_network_permission_skip">Überspringen</string>
+  <string name="git_local_network_permission_grant">Berechtigung erteilen</string>
+  <string name="git_url_not_set_error">Git-URL ist nicht gesetzt.</string>
   <string name="git_operation_running">Git-Operation wird ausgeführt…</string>
   <string name="git_break_out_of_detached_success">Es gab einen Konflikt während des Rebase-Prozesses. Ihr lokaler Branch %1$s wurde auf einen anderen Branch namens %2$s gepusht.\nNutzen Sie diesen Branch, um den Konflikt auf dem Server zu beheben</string>
   <string name="git_break_out_of_detached_unneeded">Das Repository befindet sich nicht im Rebase-Prozess; es ist nicht nötig, den Zustand auf einen weiteren Branch zu pushen.</string>
+  <string name="git_multiplexing_unsupported_error">Der Server unterstützt nicht mehrere Git-Operationen pro SSH-Sitzung. Bitte versuchen Sie es erneut, es wird ein langsamerer Fallback-Modus verwendet.</string>
+  <string name="git_incomplete_clone_error">Ihr lokales Repository scheint ein unvollständiger Git-Klon zu sein, bitte löschen Sie es und klonen Sie es erneut.</string>
+  <string name="git_hostkey_changed">WARNUNG: Der Remote-Hostschlüssel hat sich geändert. Wenn dies zu erwarten war, gehen Sie bitte zu\n\n\tEinstellungen › Repository › Remote-Repository\n\nund löschen Sie den gespeicherten Hostschlüssel.</string>
 
   <!-- PGP key selection in folder creation -->
   <string name="gpg_key_select_mandatory">Um fortzufahren, muss ein PGP-Schlüssel ausgewählt werden.</string>
@@ -365,15 +393,21 @@
   <string name="folder_creation_err_folder_exists">Ein Ordner mit diesem Namen existiert bereits.</string>
 
   <!-- Onboarding flow -->
-  <string name="let_s_go">Los geht\'s</string>
-  <string name="select_n_repository_type">Wählen Sie einen \nRepository-Typ.</string>
-  <string name="select_repo_type_text">Wählen Sie aus, ob Sie ein lokales Repository anlegen, oder ein Remote-Repository klonen möchten.</string>
+  <string name="let_s_go">Los geht’s</string>
+  <string name="select_n_repository_type">Repository-Typ</string>
+  <string name="select_repo_type_text">Wählen Sie aus, ob Sie ein Remote-Repository klonen oder ein lokales Repository anlegen möchten.</string>
   <string name="clone_remote_repo">Remote-Repository klonen</string>
   <string name="create_local_repo">Lokales Repository anlegen</string>
   <string name="select_gpg_key_title">PGP-Schlüssel wählen</string>
   <string name="select_gpg_key_message">Wählen Sie einen oder mehrere PGP-Schlüssel, mit denen der Store initialisiert werden soll.</string>
   <string name="gpg_key_select">Schlüssel auswählen</string>
   <string name="gpg_key_single_select">Schlüssel auswählen</string>
+  <string name="select_n_repository_visibility">Sichtbarkeit des Repositorys</string>
+  <string name="select_repo_visibility_clone_text">Legen Sie fest, ob das Repository in das interne Verzeichnis der App oder in einen freigegebenen Ordner geklont werden soll, auf den auch andere Apps zugreifen können.</string>
+  <string name="select_repo_visibility_create_text">Legen Sie fest, ob das Repository im internen Verzeichnis der App oder in einem freigegebenen Ordner angelegt werden soll, auf den auch andere Apps zugreifen können.</string>
+  <string name="internal_repo">versteckt, app-intern (empfohlen)</string>
+  <string name="shared_repo">freigegebener Ordner</string>
+
 
   <!-- SSH port validation -->
   <string name="ssh_scheme_needed_title">Möglicherweise inkorrekte URL</string>
@@ -399,11 +433,27 @@
   <string name="pgp_new_pgp_key_title">PGP-Schlüssel erstellen</string>
   <string name="pgp_key_backupcode_title">Backup-Code</string>
   <string name="pgp_key_backupcode_confirmation">Ich habe den Backup-Code notiert und verwahre ihn an einem sicheren Ort.</string>
-  <string name="pgp_key_import_failed">Fehler beim Import des PGP-Schlüssels</string>
-  <string name="pgp_key_import_failed_replace_message">Ein bestehender Schlüssel mit dieser ID wurde gefunden. Möchten Sie ihn ersetzen?</string>
+  <string name="pgp_key_import_failed">Import des PGP-Schlüssels fehlgeschlagen</string>
+  <string name="pgp_key_import_failed_replace_message">Ein bestehender Schlüssel mit der folgenden ID wurde gefunden:\n\n\t%1$s\n\nMöchten Sie ihn ersetzen?</string>
   <string name="pgp_key_import_failed_unusable_message">Der angegebene Schlüssel ist nicht für die Verschlüsselung verwendbar. Stellen Sie sicher, dass ein Unterschlüssel für die Verschlüsselung existiert und dass dieser weder abgelaufen ist noch widerrufen wurde.</string>
-  <string name="pgp_key_import_succeeded">PGP-Schlüssel erfolgreich importiert</string>
-  <string name="pgp_key_import_succeeded_message">Die ID des importierten Schlüssels ist unten angegeben. Bitte überprüfen Sie deren Korrektheit:\n%1$s</string>
+  <string name="pgp_key_import_skipped_existing">Schlüssel existiert, Austausch übersprungen</string>
+  <plurals name="pgp_key_import_success_title">
+    <item quantity="one">PGP-Schlüssel erfolgreich importiert</item>
+    <item quantity="other">Alle PGP-Schlüssel erfolgreich importiert</item>
+  </plurals>
+  <plurals name="pgp_key_import_failure_title">
+    <item quantity="one">Kein PGP-Schlüssel importiert</item>
+    <item quantity="other">Keine PGP-Schlüssel importiert</item>
+  </plurals>
+  <string name="pgp_key_import_partial_success_title">Nicht alle PGP-Schlüssel wurden importiert</string>
+  <plurals name="pgp_key_import_success_message">
+    <item quantity="one">Die ID des importierten Schlüssels ist nachfolgend angegeben. Bitte überprüfen Sie deren Korrektheit:</item>
+    <item quantity="other">Die IDs der importierten Schlüssel sind nachfolgend angegeben. Bitte überprüfen Sie deren Korrektheit:</item>
+  </plurals>
+  <plurals name="pgp_key_import_failure_message">
+    <item quantity="one">Der Schlüssel mit der folgenden ID wurde nicht importiert:</item>
+    <item quantity="other">Schlüssel mit den folgenden IDs wurden nicht importiert:</item>
+  </plurals>
   <string name="pgp_key_export_failed">Fehler beim Export des PGP-Schlüssels</string>
   <string name="pgp_key_export_succeeded">PGP-Schlüssel erfolgreich exportiert</string>
   <string name="pgp_full_name_hint">Benutzername</string>
@@ -438,7 +488,7 @@
   <string name="pgp_new_passphrase">Neuer Kennwortsatz</string>
   <string name="pgp_new_passphrase_repeated">Neuen Kennwortsatz wiederholen</string>
   <string name="git_utils_reset_remote_branch_title">Name des Remote-Branchs</string>
-  <string name="pgp_key_manager_no_keys_guidance">Fügen Sie einen Schlüssel über die Schaltfläche \"+\" hinzu.</string>
+  <string name="pgp_key_manager_no_keys_guidance">Fügen Sie einen Schlüssel über die Schaltfläche „+“ hinzu.</string>
   <string name="no_keys_selected_dialog_title">Kein Schlüssel ausgewählt</string>
   <string name="no_keys_imported_dialog_title">Keine Schlüssel vorhanden</string>
   <string name="no_keys_imported_dialog_message">Es wurden noch keine PGP-Schlüssel der App hinzugefügt. Importieren Sie eine Schlüsseldatei oder erstellen Sie einen neuen Schlüssel im PGP-Schlüsselmanager.</string>
@@ -447,9 +497,9 @@
   <string name="pgp_short_key_identifier">ungültig: Kurz-ID</string>
   <string name="pgp_unknown_key_identifier">unbekannte Schlüssel-ID</string>
   <string name="no_pgp_keys_dialog_title">Keine PGP-Schlüssel gefunden</string>
-  <string name="no_pgp_keys_dialog_message">Öffnen Sie den PGP-Schlüsselmanager und importieren Sie aus Backups passende PGP-Schlüssel für folgende ID(s): </string>
+  <string name="no_pgp_keys_dialog_message">Öffnen Sie den PGP-Schlüsselmanager und importieren Sie aus Backups passende PGP-Schlüssel für folgende ID(s): %1$s</string>
   <string name="no_decryption_keys_dialog_title">Keine geheimen Schlüssel</string>
-  <string name="no_decryption_keys_dialog_message">Öffnen Sie den PGP-Schlüsselmanager und importieren Sie aus Backups passende geheime PGP-Schlüssel für folgende ID(s): </string>
+  <string name="no_decryption_keys_dialog_message">Öffnen Sie den PGP-Schlüsselmanager und importieren Sie aus Backups passende geheime PGP-Schlüssel für folgende ID(s): %1$s</string>
   <string name="pgp_unknown">unbekannt</string>
   <string name="pgp_public_only">nur öffentlich</string>
   <string name="invalid_gpg_id_dialog_title">Leere oder fehlerhaft formatierte .gpg-id-Datei</string>
@@ -463,16 +513,39 @@
   <string name="biometric_prompt_description_unlock_entry">Zum Anzeigen des Eintrags müssen Sie sich authentisieren</string>
   <string name="biometric_prompt_description_unlock_authentication_key">Entsperren Sie den Authentifizierungsschlüssel mit Ihren Geräteanmeldeinformationen</string>
   <string name="pgp_wrong_passphrase_input">Falsche Eingabe</string>
-  <string name="pgp_id_label">PGP-ID: </string>
-  <string name="pgp_id_label_plural">PGP-IDs: </string>
+  <string name="pgp_id_label">PGP-ID: %1$s</string>
+  <string name="pgp_id_label_plural">PGP-IDs: %1$s</string>
   <string name="aes_key_invalidated_dialog_title">Achtung! Neuer Fingerabdruck hinzugefügt</string>
   <string name="aes_key_invalidated_dialog_message">Seit der letzten Verwendung wurde in den Geräteanmeldeinformationen ein neuer Fingerabdruck registriert. Stellen Sie sicher, dass er von Ihnen und nicht von jemand anderem hinzugefügt wurde.</string>
 
   <!-- PIN input -->
 
   <string name="pin_new_entry_title">PIN festlegen</string>
-  <string name="pin_new_entry_description">Ihr PIN-Code zum schnellen Entsperren muss mindestens vier Ziffern lang sein.</string>
+  <string name="pin_new_entry_description">Ihre PIN zum schnellen Entsperren muss mindestens vier Ziffern lang sein.</string>
   <string name="pin_entry_title">PIN-Verifizierung</string>
-  <string name="pin_entry_description">Geben Sie Ihren PIN-Code ein, um den Eintrag anzuzeigen.</string>
+  <string name="pin_entry_description">Geben Sie Ihre PIN ein, um den Eintrag anzuzeigen.</string>
+  <string name="pin_entry_passkey_description">Geben Sie Ihre PIN ein, um den Passkey freizuschalten.</string>
+  <string name="pin_entry_autofill_description">Geben Sie Ihre PIN ein, um die Zugangsdaten freizuschalten.</string>
   <string name="pin_entry_wrong_input">Falsche Eingabe</string>
+
+  <!-- Passkeys -->
+
+  <string name="cred_id_hint">WebAuthn-Anmeldedaten-ID</string>
+  <string name="cred_algorithm_hint">Typ</string>
+  <string name="rp_name_hint">Gegenstellen-ID</string>
+  <string name="fullname_hint">Vollständiger Benutzername</string>
+  <string name="reveal_passkey_username">Benutzernamen in der Passkey-Auswahl anzeigen</string>
+  <string name="passkey_authentication_error_title">Fehler bei der Passkey-Authentisierung</string>
+  <string name="passkey_biometric_auth_missing_error">Für die Passkey-Erstellung muss eine Bildschirmsperre eingerichtet sein. Überprüfen Sie die Geräteeinstellungen.</string>
+  <string name="passkey_parse_error_message">Fehler beim Lesen von\n\n%1$s\n\nDie Datei scheint keine gültigen Passkey-Daten zu enthalten.</string>
+  <string name="passkey_mismatch_error_message">Die Passkey-Daten in der Datei\n\n%1$s\n\npassen nicht zum Datei- und zum Verzeichnisnamen.</string>
+  <string name="passkey_authentication_error_message">Die Authentisierung ist aus folgendem Grund fehlgeschlagen:\n\n%1$s</string>
+  <string name="passkey_request_error_message">Keine Aufforderung zum Authentisieren von der Gegenstelle empfangen</string>
+
+  <string name="passkey_caller_wrong_signature">Der Passkey-Vorgang ist fehlgeschlagen, weil die Signatur der anfragenden App %1$s ungültig ist. Es handelt sich möglicherweise um eine bösartige App. Es wird dringend empfohlen, die App zu deinstallieren und aus einer vertrauenswürdigen Quelle erneut zu installieren.</string>
+  <string name="passkey_caller_user_trust">Der Passkey-Vorgang wurde angehalten, weil die anfragende App %1$s unbekannt ist. Wenn Sie sich der Echtheit der App nicht sicher sind, wählen Sie „Abbrechen“ (empfohlen). Wählen Sie „Vertrauen“, wenn Sie dennoch fortfahren wollen.</string>
+  <string name="passkey_caller_relying_party_not_identified">Der Passkey-Vorgang ist fehlgeschlagen, weil die Gegenstelle %1$s nicht identifiziert werden konnte.</string>
+  <string name="passkey_caller_missing_asset_links">Der Passkey-Vorgang ist fehlgeschlagen, weil die Gegenstelle %1$s keine Asset-Links (assetlinks.json) bereitstellt.</string>
+  <string name="passkey_caller_unknown_failure">Der Passkey-Vorgang ist aus folgendem Grund fehlgeschlagen:\n\n%1$s</string>
+  <string name="passkey_caller_dialog_trust">Vertrauen</string>
 </resources>

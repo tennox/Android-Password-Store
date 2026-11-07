@@ -5,11 +5,16 @@
 
 package app.passwordstore.ui.settings
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ShortcutManager
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.core.content.edit
 import androidx.core.content.getSystemService
@@ -23,6 +28,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import app.passwordstore.BuildConfig
 import app.passwordstore.R
 import app.passwordstore.data.repo.PasswordRepository
 import app.passwordstore.ui.git.config.GitConfigActivity
@@ -33,9 +39,11 @@ import app.passwordstore.ui.sshkeygen.ShowSshKeyFragment
 import app.passwordstore.ui.sshkeygen.SshKeyGenActivity
 import app.passwordstore.ui.sshkeygen.SshKeyImportActivity
 import app.passwordstore.util.coroutines.DispatcherProvider
+import app.passwordstore.util.extensions.credentialUsernames
 import app.passwordstore.util.extensions.getString
 import app.passwordstore.util.extensions.gitSecrets
 import app.passwordstore.util.extensions.launchActivity
+import app.passwordstore.util.extensions.passwordHistory
 import app.passwordstore.util.extensions.sharedPrefs
 import app.passwordstore.util.extensions.snackbar
 import app.passwordstore.util.extensions.unsafeLazy
@@ -56,6 +64,7 @@ import de.Maxr1998.modernpreferences.helpers.onClick
 import de.Maxr1998.modernpreferences.helpers.pref
 import de.Maxr1998.modernpreferences.helpers.subScreen
 import de.Maxr1998.modernpreferences.helpers.switch
+import de.Maxr1998.modernpreferences.preferences.SwitchPreference
 import java.io.IOException
 import java.nio.file.FileVisitResult
 import java.nio.file.Files
@@ -77,6 +86,32 @@ class RepositorySettings(private val activity: FragmentActivity) : SettingsProvi
       RepositorySettingsEntryPoint::class.java,
     )
   }
+
+  private var sharedRepoPref: SwitchPreference? = null
+
+  private val requestAllFilesPermissionAction =
+    activity.registerForActivityResult(StartActivityForResult()) { _ ->
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        activity.sharedPrefs.edit {
+          putBoolean(PreferenceKeys.PREF_SHARED_REPO, Environment.isExternalStorageManager())
+        }
+        sharedRepoPref?.run {
+          checked = Environment.isExternalStorageManager()
+          requestRebind()
+        }
+      }
+    }
+
+  private val requestReadWriteAccessAction =
+    activity.registerForActivityResult(RequestMultiplePermissions()) { result ->
+      activity.sharedPrefs.edit {
+        putBoolean(PreferenceKeys.PREF_SHARED_REPO, result.all { it.value })
+      }
+      sharedRepoPref?.run {
+        checked = result.all { it.value }
+        requestRebind()
+      }
+    }
 
   private val storeExportAction =
     activity.registerForActivityResult(
@@ -230,7 +265,7 @@ class RepositorySettings(private val activity: FragmentActivity) : SettingsProvi
   override fun provideSettings(builder: PreferenceScreen.Builder) {
     builder.apply {
       pref(PreferenceKeys.GIT_SERVER_INFO) {
-        titleRes = R.string.pref_edit_git_server_settings
+        titleRes = R.string.title_activity_git_remote
         onClick {
           configureGitServer.launch(Intent(activity, GitServerConfigActivity::class.java))
           true
@@ -304,9 +339,50 @@ class RepositorySettings(private val activity: FragmentActivity) : SettingsProvi
         summaryOnRes = R.string.pref_rebase_on_pull_summary_on
         defaultValue = true
       }
+
+      sharedRepoPref =
+        switch(PreferenceKeys.PREF_SHARED_REPO) {
+          titleRes = R.string.prefs_external_repository_title
+          summaryRes = R.string.prefs_external_repository_summary
+          summaryOn = activity.getString(R.string.shared_repo_path, android.os.Build.MODEL)
+          disableDependents = true
+          defaultValue = false
+          onClick {
+            if (
+              checked &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                !Environment.isExternalStorageManager()
+            ) {
+              requestAllFilesPermissionAction.launch(
+                Intent(
+                  android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                  "package:${BuildConfig.APPLICATION_ID}".toUri(),
+                )
+              )
+            }
+
+            if (
+              checked &&
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.R &&
+                activity.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+                  PackageManager.PERMISSION_GRANTED
+            ) {
+              requestReadWriteAccessAction.launch(
+                arrayOf(
+                  Manifest.permission.READ_EXTERNAL_STORAGE,
+                  Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                )
+              )
+            }
+
+            false
+          }
+        }
+
       pref(PreferenceKeys.EXPORT_PASSWORDS) {
         titleRes = R.string.prefs_export_passwords_title
         summaryRes = R.string.prefs_export_passwords_summary
+        dependency = PreferenceKeys.PREF_SHARED_REPO
         onClick {
           storeExportAction.launch(null)
           true
@@ -315,6 +391,7 @@ class RepositorySettings(private val activity: FragmentActivity) : SettingsProvi
       pref(PreferenceKeys.IMPORT_PASSWORDS) {
         titleRes = R.string.prefs_import_passwords_title
         summaryRes = R.string.prefs_import_passwords_summary
+        dependency = PreferenceKeys.PREF_SHARED_REPO
         onClick {
           if (PasswordRepository.isEmpty()) {
             storeImportAction.launch(null)
@@ -332,6 +409,7 @@ class RepositorySettings(private val activity: FragmentActivity) : SettingsProvi
       pref(PreferenceKeys.GIT_DELETE_REPO) {
         titleRes = R.string.pref_git_delete_repo_title
         summaryRes = R.string.pref_git_delete_repo_summary
+        dependency = PreferenceKeys.PREF_SHARED_REPO
         onClick {
           val repoDir = PasswordRepository.getRepositoryDirectory()
           MaterialAlertDialogBuilder(activity)
@@ -340,18 +418,16 @@ class RepositorySettings(private val activity: FragmentActivity) : SettingsProvi
             .setCancelable(false)
             .setPositiveButton(R.string.dialog_delete) { dialogInterface, _ ->
               runCatching {
-                  PasswordRepository.closeRepository()
-                  PasswordRepository.getRepositoryDirectory().let { dir ->
-                    dir.deleteRecursively()
-                    dir.mkdirs()
-                  }
-                }
+                PasswordRepository.deleteRepository()
+              }
                 .onErr { it.message?.let { message -> activity.snackbar(message = message) } }
 
               activity.getSystemService<ShortcutManager>()?.apply {
                 removeDynamicShortcuts(dynamicShortcuts.map { it.id }.toMutableList())
               }
               activity.sharedPrefs.edit { putBoolean(PreferenceKeys.REPOSITORY_INITIALIZED, false) }
+              activity.passwordHistory.edit { clear() }
+              activity.credentialUsernames.edit { clear() }
               dialogInterface.cancel()
               activity.finish()
             }
@@ -382,39 +458,37 @@ class ExportPasswordsWorker(context: Context, params: WorkerParameters) :
     )
   }
 
-  override suspend fun doWork(): Result =
-    runCatching {
-        val uriString =
-          inputData.getString("uri")
-            ?: throw IllegalArgumentException("No URI passed to ImportPasswordsWorker")
-        val uri = uriString.toUri()
+  override suspend fun doWork(): Result = runCatching {
+    val uriString =
+      inputData.getString("uri")
+        ?: throw IllegalArgumentException("No URI passed to ImportPasswordsWorker")
+    val uri = uriString.toUri()
 
-        val targetDirectory = DocumentFile.fromTreeUri(applicationContext, uri)
-        val dateString =
-          LocalDateTime.now().format(DateTimeFormatter.ISO_DATE_TIME).replace(':', '_')
-        val passDir =
-          targetDirectory?.createDirectory("password_store_$dateString")
-            ?: throw IllegalArgumentException(
-              "Failed to create target directory ${targetDirectory?.uri?.path}/password_store_$dateString"
-            )
+    val targetDirectory = DocumentFile.fromTreeUri(applicationContext, uri)
+    val dateString = LocalDateTime.now().format(DateTimeFormatter.ISO_DATE_TIME).replace(':', '_')
+    val passDir =
+      targetDirectory?.createDirectory("password_store_$dateString")
+        ?: throw IllegalArgumentException(
+          "Failed to create target directory ${targetDirectory?.uri?.path}/password_store_$dateString"
+        )
 
-        val repositoryDirectory = PasswordRepository.getRepositoryDirectory()
-        val internalRepository = DocumentFile.fromFile(repositoryDirectory)
+    val repositoryDirectory = PasswordRepository.getRepositoryDirectory()
+    val internalRepository = DocumentFile.fromFile(repositoryDirectory)
 
-        withContext(hiltEntryPoint.dispatcherProvider().io()) {
-          logcat { "Exporting ${repositoryDirectory.path} to ${passDir.uri.path}" }
-          copyDirToDir(applicationContext, internalRepository, passDir)
-          logcat { "Done with exporting ${repositoryDirectory.path} to ${passDir.uri.path}" }
-        }
-        Result.success()
-      }
-      .fold(
-        success = { Result.success() },
-        failure = {
-          logcat { it.asLog() }
-          Result.failure()
-        },
-      )
+    withContext(hiltEntryPoint.dispatcherProvider().io()) {
+      logcat { "Exporting ${repositoryDirectory.path} to ${passDir.uri.path}" }
+      copyDirToDir(applicationContext, internalRepository, passDir)
+      logcat { "Done with exporting ${repositoryDirectory.path} to ${passDir.uri.path}" }
+    }
+    Result.success()
+  }
+    .fold(
+      success = { Result.success() },
+      failure = {
+        logcat { it.asLog() }
+        Result.failure()
+      },
+    )
 
   @EntryPoint
   @InstallIn(SingletonComponent::class)
@@ -433,46 +507,45 @@ class ImportPasswordsWorker(context: Context, params: WorkerParameters) :
     )
   }
 
-  override suspend fun doWork(): Result =
-    runCatching {
-        val uriString =
-          inputData.getString("uri")
-            ?: throw IllegalArgumentException("No URI passed to ImportPasswordsWorker")
-        val uri = uriString.toUri()
+  override suspend fun doWork(): Result = runCatching {
+    val uriString =
+      inputData.getString("uri")
+        ?: throw IllegalArgumentException("No URI passed to ImportPasswordsWorker")
+    val uri = uriString.toUri()
 
-        val sourceDirectory =
-          DocumentFile.fromTreeUri(applicationContext, uri)
-            ?: throw IllegalArgumentException("Invalid URI passed to ImportPasswordsWorker")
+    val sourceDirectory =
+      DocumentFile.fromTreeUri(applicationContext, uri)
+        ?: throw IllegalArgumentException("Invalid URI passed to ImportPasswordsWorker")
 
-        val repositoryDirectory =
-          requireNotNull(PasswordRepository.getRepositoryDirectory()) {
-            "Password target directory must be set for import"
-          }
-        if (!repositoryDirectory.exists()) repositoryDirectory.mkdirs()
-        val internalRepository = DocumentFile.fromFile(repositoryDirectory)
-
-        withContext(hiltEntryPoint.dispatcherProvider().io()) {
-          logcat { "Importing ${sourceDirectory?.uri?.path} to ${repositoryDirectory.path}" }
-          copyDirToDir(applicationContext, sourceDirectory, internalRepository)
-          /**
-           * When importing an external repo, the .bin extension is appended to the files copied; we
-           * walk through the internal repo directory once more and remove the .bin ending from all
-           * files we find.
-           */
-          renameFilesInDirectoryTree(repositoryDirectory.getAbsolutePath(), ".bin", "")
-          logcat {
-            "Done with importing ${sourceDirectory?.uri?.path} to ${repositoryDirectory.path}"
-          }
-        }
-        Result.success()
+    val repositoryDirectory =
+      requireNotNull(PasswordRepository.getRepositoryDirectory()) {
+        "Password target directory must be set for import"
       }
-      .fold(
-        success = { Result.success() },
-        failure = {
-          logcat { it.asLog() }
-          Result.failure()
-        },
-      )
+    if (!repositoryDirectory.exists()) repositoryDirectory.mkdirs()
+    val internalRepository = DocumentFile.fromFile(repositoryDirectory)
+
+    withContext(hiltEntryPoint.dispatcherProvider().io()) {
+      logcat { "Importing ${sourceDirectory?.uri?.path} to ${repositoryDirectory.path}" }
+      copyDirToDir(applicationContext, sourceDirectory, internalRepository)
+      /**
+       * When importing an external repo, the .bin extension is appended to the files copied; we
+       * walk through the internal repo directory once more and remove the .bin ending from all
+       * files we find.
+       */
+      renameFilesInDirectoryTree(repositoryDirectory.getAbsolutePath(), ".bin", "")
+      logcat {
+        "Done with importing ${sourceDirectory?.uri?.path} to ${repositoryDirectory.path}"
+      }
+    }
+    Result.success()
+  }
+    .fold(
+      success = { Result.success() },
+      failure = {
+        logcat { it.asLog() }
+        Result.failure()
+      },
+    )
 
   @EntryPoint
   @InstallIn(SingletonComponent::class)

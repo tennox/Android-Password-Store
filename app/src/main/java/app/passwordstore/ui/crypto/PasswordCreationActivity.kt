@@ -5,8 +5,8 @@
 
 package app.passwordstore.ui.crypto
 
-import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -33,6 +33,7 @@ import app.passwordstore.data.passfile.splitToCharArrayListAt
 import app.passwordstore.data.passfile.trimEnd
 import app.passwordstore.data.repo.PasswordRepository
 import app.passwordstore.databinding.PasswordCreationActivityBinding
+import app.passwordstore.injection.prefs.PasswordHistory
 import app.passwordstore.ui.dialogs.DicewarePasswordGeneratorDialogFragment
 import app.passwordstore.ui.dialogs.OtpImportDialogFragment
 import app.passwordstore.ui.dialogs.PasswordGeneratorDialogFragment
@@ -87,15 +88,19 @@ import logcat.logcat
 @AndroidEntryPoint
 class PasswordCreationActivity : BasePGPActivity() {
 
+  @PasswordHistory @Inject lateinit var passwordHistory: SharedPreferences
+
   private val binding by viewBinding(PasswordCreationActivityBinding::inflate)
   @Inject lateinit var passwordEntryFactory: PasswordEntry.Factory
 
-  private val suggestedName by unsafeLazy { intent.getStringExtra(EXTRA_FILE_NAME) }
+  private val suggestedName by unsafeLazy { intent.getStringExtra(EXTRA_NAME) }
   private val suggestedEntryChars by unsafeLazy { intent.getCharArrayExtra(EXTRA_ENTRY) }
   private val shouldGeneratePassword by unsafeLazy {
     intent.getBooleanExtra(EXTRA_GENERATE_PASSWORD, false)
   }
   private val editing by unsafeLazy { intent.getBooleanExtra(EXTRA_EDITING, false) }
+  private var autofilling = false
+
   private var copy: Boolean = false
 
   private val otpImportAction =
@@ -136,16 +141,16 @@ class PasswordCreationActivity : BasePGPActivity() {
 
       val reader = QRCodeReader()
       runCatching {
-          val result = reader.decode(binaryBitmap)
-          val text = result.text
-          binding.extraContent.text?.let { currentExtras ->
-            if (currentExtras.isNotEmpty() && currentExtras.last() != '\n')
-              binding.extraContent.append("\n$text")
-            else binding.extraContent.append(text)
-          }
-          snackbar(message = getString(R.string.otp_import_success))
-          binding.otpImportButton.isVisible = false
+        val result = reader.decode(binaryBitmap)
+        val text = result.text
+        binding.extraContent.text?.let { currentExtras ->
+          if (currentExtras.isNotEmpty() && currentExtras.last() != '\n')
+            binding.extraContent.append("\n$text")
+          else binding.extraContent.append(text)
         }
+        snackbar(message = getString(R.string.otp_import_success))
+        binding.otpImportButton.isVisible = false
+      }
         .onErr { snackbar(message = getString(R.string.otp_import_failure_generic)) }
     }
 
@@ -163,7 +168,8 @@ class PasswordCreationActivity : BasePGPActivity() {
       if (result.resultCode == RESULT_OK) {
         result.data?.getStringExtra(SelectFolderActivity.SELECTED_FOLDER_PATH)?.let { fullPath ->
           val relPath = PasswordRepository.getRelativePath(fullPath, repoPath)
-          binding.directory.setText(if (!relPath.isEmpty()) relPath else "/")
+          val path = if (relPath.isEmpty()) "/" else relPath
+          binding.directory.setText(path)
         }
       }
     }
@@ -227,12 +233,6 @@ class PasswordCreationActivity : BasePGPActivity() {
         }
       }
 
-      val suggestedEntry: PasswordEntry? = suggestedEntryChars?.let { encrypted ->
-        AESEncryption.decrypt(encrypted)?.let { decrypted ->
-          passwordEntryFactory.create(decrypted).also { decrypted.wipe() }
-        }
-      }
-
       directory.inputType = InputType.TYPE_NULL
       val relPath = PasswordRepository.getRelativePath(fullPath, repoPath)
       directory.setText(if (relPath.isEmpty()) "/" else relPath)
@@ -243,59 +243,99 @@ class PasswordCreationActivity : BasePGPActivity() {
         selectFolderAction.launch(intent)
       }
 
-      if (suggestedName != null) {
-        filename.setText(suggestedName)
-      } else {
-        filename.requestFocus()
+      val suggestedEntry: PasswordEntry? = suggestedEntryChars?.let { encrypted ->
+        AESEncryption.decrypt(encrypted)?.let { decrypted ->
+          passwordEntryFactory.create(decrypted).also { decrypted.wipe() }
+        }
       }
 
-      if (
-        AutofillPreferences.directoryStructure(this@PasswordCreationActivity) ==
-          DirectoryStructure.EncryptedUsername || suggestedEntry?.username != null
-      ) {
-        usernameInputLayout.visibility = View.VISIBLE
-        if (suggestedEntry?.username != null) {
-          val charBuf = CharBuffer.wrap(suggestedEntry?.username)
-          username.setText(charBuf)
-          charBuf.array().wipe()
-        } else if (suggestedName != null) username.requestFocus()
-      }
+      /*
+       * input fields
+       */
 
-      // Allow the user to quickly switch between storing the username as the filename or
-      // in the encrypted extras. This only makes sense if the directory structure is
-      // FileBased.
-      if (
-        suggestedName == null &&
-          AutofillPreferences.directoryStructure(this@PasswordCreationActivity) ==
-            DirectoryStructure.FileBased
-      ) {
-        encryptUsername.apply {
-          visibility = View.VISIBLE
-          setOnClickListener {
-            if (isChecked) {
-              // User wants to enable username encryption, so we use the filename
-              // as username and insert it into the username input field.
-              val login = filename.text.toString()
-              filename.text?.clear()
-              username.setText(login)
-              usernameInputLayout.apply { visibility = View.VISIBLE }
-            } else {
-              // User wants to disable username encryption, so we take the username
-              // from the username text field and insert it into the filename input field.
-              val login = username.text.toString()
-              username.text?.clear()
-              filename.setText(login)
-              usernameInputLayout.apply { visibility = View.GONE }
+      autofilling = !editing && suggestedName != null
+
+      // visibilities
+      if (editing) {
+        nameInputLayout.visibility = View.GONE
+        filenameInputLayout.visibility = View.VISIBLE
+        if (suggestedEntry?.username == null) {
+          usernameInputLayout.visibility = View.GONE
+          insertUsername.apply {
+            visibility = View.VISIBLE
+            setOnClickListener {
+              if (isChecked) {
+                usernameInputLayout.visibility = View.VISIBLE
+                username.requestFocus()
+              } else {
+                username.text?.clear()
+                usernameInputLayout.visibility = View.GONE
+              }
+            }
+          }
+        } else {
+          usernameInputLayout.visibility = View.VISIBLE
+        }
+        insertUsername.isChecked = suggestedEntry?.username != null
+      } else if (autofilling) {
+        when (AutofillPreferences.directoryStructure(this@PasswordCreationActivity)) {
+          DirectoryStructure.EncryptedUsername -> {}
+          DirectoryStructure.FileBased -> {
+            insertUsername.visibility = View.VISIBLE
+          }
+          else -> {
+            filenameInputLayout.visibility = View.VISIBLE
+            insertUsername.visibility = View.VISIBLE
+          }
+        }
+      } else { // new entry via app UI
+        when (AutofillPreferences.directoryStructure(this@PasswordCreationActivity)) {
+          DirectoryStructure.EncryptedUsername -> {}
+          DirectoryStructure.FileBased -> {
+            nameInputLayout.visibility = View.GONE
+            insertUsername.visibility = View.VISIBLE
+          }
+          else -> {
+            nameInputLayout.visibility = View.GONE
+            usernameInputLayout.visibility = View.GONE
+            filenameInputLayout.visibility = View.VISIBLE
+            insertUsername.apply {
+              visibility = View.VISIBLE
+              setOnClickListener {
+                if (isChecked) {
+                  usernameInputLayout.visibility = View.VISIBLE
+                  username.requestFocus()
+                } else {
+                  username.text?.clear()
+                  usernameInputLayout.visibility = View.GONE
+                }
+              }
             }
           }
         }
       }
+
+      // pre-sets
+      if (editing) {
+        filename.setText(suggestedName)
+      } else if (autofilling) {
+        name.setText(suggestedName)
+      }
+
+      suggestedEntry?.username?.let {
+        val charBuf = CharBuffer.wrap(suggestedEntry?.username)
+        username.setText(charBuf)
+        charBuf.array().wipe()
+      }
+
       suggestedEntry?.password?.let {
         val charBuf = CharBuffer.wrap(it)
         password.setText(charBuf)
         charBuf.array()?.wipe()
         password.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
       }
+
+      // extra content
       suggestedEntry?.extraContentChars?.let {
         val charBuf =
           if (it.last() == '\n') CharBuffer.wrap(it.copyOfRange(0, it.size - 1))
@@ -309,7 +349,7 @@ class PasswordCreationActivity : BasePGPActivity() {
         password.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
       }
     }
-    listOf(binding.filename, binding.username, binding.extraContent).forEach {
+    listOf(binding.name, binding.username, binding.filename, binding.extraContent).forEach {
       it.doAfterTextChanged { updateViewState() }
     }
     updateViewState()
@@ -321,6 +361,16 @@ class PasswordCreationActivity : BasePGPActivity() {
   }
 
   override fun onOptionsItemSelected(item: MenuItem): Boolean {
+    val initBefore =
+      MaterialAlertDialogBuilder(this)
+        .setCancelable(false)
+        .setTitle(R.string.error)
+        .setIcon(R.drawable.ic_crossmark_red_24dp)
+        .setMessage(R.string.creation_dialog_text)
+        .setPositiveButton(R.string.dialog_ok) { _, _ ->
+          setResult(RESULT_CANCELED)
+          finish()
+        }
     when (item.itemId) {
       android.R.id.home -> {
         setResult(RESULT_CANCELED)
@@ -328,13 +378,17 @@ class PasswordCreationActivity : BasePGPActivity() {
       }
       R.id.save_password -> {
         copy = false
-        requireKeysExist {
+        if (PasswordRepository.isEmpty()) {
+          initBefore.show()
+        } else {
           requireEncryptionKeysExist(binding.directory.text.toString()) { ids -> encrypt(ids) }
         }
       }
       R.id.save_and_copy_password -> {
         copy = true
-        requireKeysExist {
+        if (PasswordRepository.isEmpty()) {
+          initBefore.show()
+        } else {
           requireEncryptionKeysExist(binding.directory.text.toString()) { ids -> encrypt(ids) }
         }
       }
@@ -361,13 +415,6 @@ class PasswordCreationActivity : BasePGPActivity() {
 
   private fun updateViewState() =
     with(binding) {
-      encryptUsername.apply {
-        if (visibility != View.VISIBLE) return@apply
-        val hasUsernameInFileName = filename.text.toString().isNotBlank()
-        val usernameIsEncrypted = username.text.toString().isNotEmpty()
-        isEnabled = hasUsernameInFileName xor usernameIsEncrypted
-        isChecked = usernameIsEncrypted
-      }
       // Use PasswordEntry to parse extras for OTP
       val entry = passwordEntryFactory.create("PLACEHOLDER\n${extraContent.text}".toCharArray())
       val hasTotp = entry.hasTotp()
@@ -378,29 +425,69 @@ class PasswordCreationActivity : BasePGPActivity() {
   /** Encrypts the password and the extra content */
   private fun encrypt(identifiers: List<PGPIdentifier>) {
     with(binding) {
-      val editName = filename.text.toString().trim()
+      val editName = name.text?.toString()?.trim() ?: ""
       var editUsername = username.text?.let { CharArray(it.length) { i -> it[i] } } ?: charArrayOf()
       val editPass = password.text?.let { CharArray(it.length) { i -> it[i] } } ?: charArrayOf()
+      val editFilename = filename.text?.toString()?.trim() ?: ""
       var editExtra =
         extraContent.text?.let { CharArray(it.length) { i -> it[i] } } ?: charArrayOf()
 
-      if (editName.isEmpty()) {
-        snackbar(message = resources.getString(R.string.file_toast_text))
-        return@with
-      } else if (editName.contains('/')) {
-        snackbar(message = resources.getString(R.string.invalid_filename_text))
-        return@with
+      if (
+        autofilling ||
+          !editing &&
+            AutofillPreferences.directoryStructure(this@PasswordCreationActivity) ==
+              DirectoryStructure.EncryptedUsername
+      ) {
+        if (editName.isBlank()) {
+          name.requestFocus()
+          if (editing) snackbar(message = resources.getString(R.string.file_toast_text))
+          else snackbar(message = resources.getString(R.string.empty_name_toast_text))
+          return@with
+        } else if (editName.contains('/')) {
+          name.requestFocus()
+          if (editing) snackbar(message = resources.getString(R.string.invalid_filename_text))
+          else snackbar(message = resources.getString(R.string.invalid_name_text))
+          return@with
+        }
       }
 
-      if (!editUsername.isEmpty()) {
-        editUsername = editUsername.let {
-          val withPrefix = "\nusername: ".toCharArray() + it
-          it.wipe()
-          withPrefix
+      if (
+        autofilling &&
+          AutofillPreferences.directoryStructure(this@PasswordCreationActivity) !=
+            DirectoryStructure.EncryptedUsername ||
+          !editing &&
+            AutofillPreferences.directoryStructure(this@PasswordCreationActivity) ==
+              DirectoryStructure.FileBased
+      ) {
+        if (username.text?.isBlank() ?: true) {
+          username.requestFocus()
+          snackbar(message = resources.getString(R.string.empty_username_toast_text))
+          return@with
+        } else if (username.text?.contains('/') ?: false) {
+          username.requestFocus()
+          snackbar(message = resources.getString(R.string.invalid_username_text))
+          return@with
+        }
+      }
+
+      if (
+        editing ||
+          AutofillPreferences.directoryStructure(this@PasswordCreationActivity) ==
+            DirectoryStructure.DirectoryBased
+      ) {
+        if (editFilename.isBlank()) {
+          filename.requestFocus()
+          snackbar(message = resources.getString(R.string.file_toast_text))
+          return@with
+        } else if (editFilename.contains('/')) {
+          filename.requestFocus()
+          snackbar(message = resources.getString(R.string.invalid_filename_text))
+          return@with
         }
       }
 
       if (editPass.isEmpty() && editExtra.isEmpty()) {
+        password.requestFocus()
         snackbar(message = resources.getString(R.string.empty_toast_text))
         return@with
       }
@@ -428,155 +515,180 @@ class PasswordCreationActivity : BasePGPActivity() {
 
       val path = run { // password item's full file path string
         val editRelativePath = directory.text.toString().trim()
-        val passwordDirectory = Paths.get(repoPath, editRelativePath.trim('/'))
-        passwordDirectory.createDirectories() // ensure destination dir exists
-        if (!passwordDirectory.exists()) { // should not happen
+
+        var destinationFolder = Paths.get(repoPath, editRelativePath.trim('/'))
+
+        if (autofilling) {
+          destinationFolder =
+            when (AutofillPreferences.directoryStructure(this@PasswordCreationActivity)) {
+              DirectoryStructure.EncryptedUsername -> destinationFolder
+              DirectoryStructure.FileBased -> {
+                Paths.get(destinationFolder.pathString, editName)
+              }
+              else -> {
+                Paths.get(
+                  destinationFolder.pathString,
+                  editName,
+                  editUsername.concatToString().trim(),
+                )
+              }
+            }
+        }
+
+        // ensure destination dir exists
+        destinationFolder.createDirectories()
+        if (!destinationFolder.exists()) { // should not happen
           snackbar(message = "Failed to create directory ${editRelativePath.trimEnd('/')}")
           return
         }
 
-        "${passwordDirectory.pathString}/$editName.gpg"
+        if (editing) "${destinationFolder.pathString}/$editFilename.gpg"
+        else
+          when (AutofillPreferences.directoryStructure(this@PasswordCreationActivity)) {
+            DirectoryStructure.EncryptedUsername -> "${destinationFolder.pathString}/$editName.gpg"
+            DirectoryStructure.FileBased ->
+              "${destinationFolder.pathString}/${editUsername.concatToString().trim()}.gpg"
+            DirectoryStructure.DirectoryBased -> "${destinationFolder.pathString}/$editFilename.gpg"
+          }
       }
 
       lifecycleScope.launch(dispatcherProvider.main()) {
         runCatching {
-            val contentChars = (editPass + editUsername + '\n' + editExtra)
-            val contentBytes = contentChars.toByteArray()
-            contentChars.wipe()
-
-            val (succeededUserEmails, result) =
-              withContext(dispatcherProvider.io()) {
-                repository.encrypt(
-                  identifiers,
-                  ByteArrayInputStream(contentBytes),
-                  ByteArrayOutputStream(),
-                )
-              }
-            contentBytes.wipe()
-
-            if (result.isErr) throw result.unwrapError()
-            if (succeededUserEmails.isNullOrEmpty()) throw UnusableKeyException
-
-            var unknownKeyCount = 0
-            val failedUserEmails =
-              identifiers
-                .map { id ->
-                  repository.getEmailFromKeyId(id)
-                    ?: run {
-                      if (!repository.hasKey(id))
-                        "\n${id}: ${getString(R.string.pgp_unknown_key_identifier)}"
-                      else
-                        "\n${id}: ${getString(R.string.password_creation_file_encryption_failed_expired_key)}"
-                    }
-                }
-                .distinct()
-                .filter { it !in succeededUserEmails ?: emptyList() }
-
-            val passwordFile = Paths.get(path)
-            // If we're not editing, this file should not already exist!
-            // Additionally, if we were editing and the incoming and outgoing
-            // file paths differ, it means we renamed. Ensure that the target
-            // doesn't already exist to prevent an accidental overwrite.
+          val contentChars =
             if (
-              (!editing ||
-                (editing &&
-                  "${fullPath.trimEnd('/')}/$suggestedName.gpg" !=
-                    passwordFile.absolutePathString())) && passwordFile.exists()
-            ) {
-              snackbar(message = getString(R.string.password_creation_duplicate_error))
-              return@runCatching
-            }
-
-            if (!passwordFile.toFile().isInsideRepository()) {
-              snackbar(message = getString(R.string.message_error_destination_outside_repo))
-              return@runCatching
-            }
-
-            withContext(dispatcherProvider.io()) {
-              passwordFile.writeBytes(result.getOrThrow().toByteArray())
-            }
-
-            // associate the new password name with the last name's timestamp in history
-            val preference = getSharedPreferences("recent_password_history", Context.MODE_PRIVATE)
-            val oldFilePathHash = "${fullPath.trimEnd('/')}/$suggestedName.gpg".base64()
-            val timestamp = preference.getString(oldFilePathHash)
-            if (timestamp != null) {
-              preference.edit {
-                remove(oldFilePathHash)
-                putString(passwordFile.absolutePathString().base64(), timestamp)
-              }
-            }
-
-            val returnIntent = Intent()
-            returnIntent.putExtra(RETURN_EXTRA_CREATED_FILE, path)
-            returnIntent.putExtra(RETURN_EXTRA_NAME, editName)
-            returnIntent.putExtra(
-              RETURN_EXTRA_LONG_NAME,
-              PasswordRepository.getLongName(fullPath, repoPath, editName),
+              !editUsername.isEmpty() &&
+                (editing ||
+                  insertUsername.isChecked ||
+                  AutofillPreferences.directoryStructure(this@PasswordCreationActivity) ==
+                    DirectoryStructure.EncryptedUsername)
             )
+              editPass + "\nusername: ".toCharArray() + editUsername + '\n' + editExtra
+            else editPass + '\n' + editExtra
+          val contentBytes = contentChars.toByteArray()
+          contentChars.wipe()
 
-            if (shouldGeneratePassword) {
-              val directoryStructure = AutofillPreferences.directoryStructure(applicationContext)
-              val entry = passwordEntryFactory.create(editPass + editUsername + '\n' + editExtra)
-
-              entry.password?.let {
-                val password = it.copyOf(it.size)
-                returnIntent.putExtra(RETURN_EXTRA_PASSWORD, password)
-              }
-
-              val username =
-                entry.username?.let { it.copyOf(it.size) }
-                  ?: directoryStructure.getUsernameFor(passwordFile.toFile())
-              returnIntent.putExtra(RETURN_EXTRA_USERNAME, username)
-
-              entry.clear()
+          val (succeededUserEmails, result) =
+            withContext(dispatcherProvider.io()) {
+              repository.encrypt(
+                identifiers,
+                ByteArrayInputStream(contentBytes),
+                ByteArrayOutputStream(),
+              )
             }
+          contentBytes.wipe()
 
+          if (result.isErr) throw result.unwrapError()
+          if (succeededUserEmails.isNullOrEmpty()) throw UnusableKeyException
+
+          val failedUserEmails =
+            identifiers
+              .map { id ->
+                repository.getEmailFromKeyId(id)
+                  ?: run {
+                    if (!repository.hasKey(id))
+                      "\n${id}: ${getString(R.string.pgp_unknown_key_identifier)}"
+                    else
+                      "\n${id}: ${getString(R.string.password_creation_file_encryption_failed_expired_key)}"
+                  }
+              }
+              .distinct()
+              .filter { it !in succeededUserEmails ?: emptyList() }
+
+          val passwordFile = Paths.get(path)
+          // If we're not editing, this file should not yet exist!
+          // Additionally, if we were editing and the incoming and outgoing
+          // file paths differ, it means we renamed. Ensure that the target
+          // doesn't already exist to prevent an accidental overwrite.
+          if (
+            (!editing ||
+              (editing &&
+                "${fullPath.trimEnd('/')}/$suggestedName.gpg" !=
+                  passwordFile.absolutePathString())) && passwordFile.exists()
+          ) {
+            snackbar(message = getString(R.string.password_creation_duplicate_error))
+            return@runCatching
+          }
+
+          if (!passwordFile.toFile().isInsideRepository()) {
+            snackbar(message = getString(R.string.message_error_destination_outside_repo))
+            return@runCatching
+          }
+
+          withContext(dispatcherProvider.io()) {
+            passwordFile.writeBytes(result.getOrThrow().toByteArray())
+          }
+
+          // create/update timestamp on the current password file
+          passwordHistory.edit {
+            suggestedName?.let { oldFile ->
+              val oldFilePathHash = "${fullPath.trimEnd('/')}/$oldFile.gpg".base64()
+              remove(oldFilePathHash)
+            }
+            putString(
+              passwordFile.absolutePathString().base64(),
+              System.currentTimeMillis().toString(),
+            )
+          }
+
+          val returnIntent = Intent()
+          returnIntent.putExtra(RETURN_EXTRA_CREATED_FILE, path)
+          returnIntent.putExtra(RETURN_EXTRA_NAME, editName)
+          returnIntent.putExtra(
+            RETURN_EXTRA_LONG_NAME,
+            PasswordRepository.getLongName(fullPath, repoPath, editName),
+          )
+
+          if (shouldGeneratePassword) {
+            if (!editPass.isEmpty()) returnIntent.putExtra(RETURN_EXTRA_PASSWORD, editPass)
+            if (!editUsername.isEmpty()) returnIntent.putExtra(RETURN_EXTRA_USERNAME, editUsername)
+          } else {
             editPass?.wipe()
             editUsername?.wipe()
-            editExtra?.wipe()
-
-            val commitMessageRes =
-              if (editing) R.string.git_commit_edit_text else R.string.git_commit_add_text
-            lifecycleScope.launch {
-              commitChange(
-                  resources.getString(
-                    commitMessageRes,
-                    PasswordRepository.getLongName(fullPath, repoPath, editName),
-                  )
-                )
-                .onOk {
-                  setResult(RESULT_OK, returnIntent)
-                  val dialog =
-                    MaterialAlertDialogBuilder(this@PasswordCreationActivity)
-                      .setCancelable(false)
-                      .setPositiveButton(android.R.string.ok) { _, _ -> finish() }
-                  var messageText =
-                    getString(
-                      R.string.password_creation_file_encryption_succeeded_ids_message,
-                      succeededUserEmails.joinToString(),
-                    )
-                  if (!failedUserEmails.isEmpty()) {
-                    dialog.setTitle(
-                      R.string.password_creation_file_encryption_partial_success_title
-                    )
-                    messageText +=
-                      getString(
-                        R.string.password_creation_file_encryption_failed_ids_message,
-                        failedUserEmails.joinToString(),
-                      )
-                  } else {
-                    val title =
-                      if (editing)
-                        getString(R.string.password_creation_edit_file_encryption_success_title)
-                      else getString(R.string.password_creation_new_file_encryption_success_title)
-                    dialog.setTitle(title)
-                  }
-                  dialog.setMessage(messageText)
-                  dialog.show()
-                }
-            }
           }
+
+          editExtra?.wipe()
+
+          val commitMessageRes =
+            if (editing) R.string.git_commit_edit_text else R.string.git_commit_add_text
+
+          lifecycleScope.launch {
+            commitChange(
+                resources.getString(
+                  commitMessageRes,
+                  PasswordRepository.getLongName(fullPath, repoPath, editName),
+                )
+              )
+              .onOk {
+                setResult(RESULT_OK, returnIntent)
+
+                val dialog =
+                  MaterialAlertDialogBuilder(this@PasswordCreationActivity)
+                    .setCancelable(false)
+                    .setPositiveButton(android.R.string.ok) { _, _ -> finish() }
+                var messageText =
+                  getString(
+                    R.string.password_creation_file_encryption_succeeded_ids_message,
+                    succeededUserEmails.joinToString(),
+                  )
+                if (!failedUserEmails.isEmpty()) {
+                  dialog.setTitle(R.string.password_creation_file_encryption_partial_success_title)
+                  messageText +=
+                    getString(
+                      R.string.password_creation_file_encryption_failed_ids_message,
+                      failedUserEmails.joinToString(),
+                    )
+                } else {
+                  val title =
+                    if (editing)
+                      getString(R.string.password_creation_edit_file_encryption_success_title)
+                    else getString(R.string.password_creation_new_file_encryption_success_title)
+                  dialog.setTitle(title)
+                }
+                dialog.setMessage(messageText)
+                dialog.show()
+              }
+          }
+        }
           .onErr { e ->
             logcat(ERROR) { e.asLog() }
             setResult(RESULT_CANCELED)
@@ -613,7 +725,7 @@ class PasswordCreationActivity : BasePGPActivity() {
     const val RETURN_EXTRA_LONG_NAME = "LONG_NAME"
     const val RETURN_EXTRA_USERNAME = "USERNAME"
     const val RETURN_EXTRA_PASSWORD = "PASSWORD"
-    const val EXTRA_FILE_NAME = "EXTRA_FILENAME"
+    const val EXTRA_NAME = "EXTRA_NAME"
     const val EXTRA_ENTRY = "EXTRA_ENTRY"
     const val EXTRA_GENERATE_PASSWORD = "EXTRA_GENERATE_PASSWORD"
     const val EXTRA_EDITING = "EXTRA_EDITING"

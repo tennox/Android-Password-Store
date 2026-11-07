@@ -34,9 +34,8 @@ import org.slf4j.Logger
 
 fun setUpBouncyCastleForSshj() {
   /**
-   * Replace the Android BC provider with the Java BouncyCastle provider since the former does not
-   * include all the required algorithms. Note: This may affect crypto operations in other parts of
-   * the application.
+   * Replace the Android BC provider with the original Java BouncyCastle provider since the former
+   * does not include all the required algorithms.
    */
   val bcIndex =
     Security.getProviders().indexOfFirst { it.name == BouncyCastleProvider.PROVIDER_NAME }
@@ -52,13 +51,12 @@ fun setUpBouncyCastleForSshj() {
     Security.insertProviderAt(BouncyCastleProvider(), bcIndex + 1) // method wants 1-based idx
   }
 
+  SecurityUtils.setRegisterBouncyCastle(true)
+  SecurityUtils.setSecurityProvider(BouncyCastleProvider.PROVIDER_NAME)
+
   logcat("setUpBouncyCastleForSshj") {
     "JCE providers: ${Security.getProviders().joinToString { "${it.name} (${it.version})" }}"
   }
-
-  // Prevent sshj from forwarding all cryptographic operations to BC
-  SecurityUtils.setRegisterBouncyCastle(false)
-  SecurityUtils.setSecurityProvider(null)
 }
 
 private object LogcatLoggerFactory : LoggerFactory {

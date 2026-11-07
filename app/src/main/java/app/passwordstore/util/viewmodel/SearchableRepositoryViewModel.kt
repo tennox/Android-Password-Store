@@ -226,10 +226,28 @@ constructor(
                 .toList()
                 .sortedWith(itemComparator)
             }
+            FilterMode.Fuzzy -> {
+              prefilteredResultFlow
+                .map {
+                  val item = it.toPasswordItem()
+                  Pair(item.fuzzyMatch(searchAction.filter), item)
+                }
+                .filter { it.first > 0 }
+                .flowOn(dispatcherProvider.io())
+                .toList()
+                .sortedWith(
+                  compareByDescending<Pair<Int, PasswordItem>> { it.first }
+                    .thenBy(itemComparator) { it.second }
+                )
+                .map { it.second }
+            }
             FilterMode.Exact -> {
               prefilteredResultFlow
                 .filter { absoluteFile ->
-                  absoluteFile.relativeTo(root).path.contains(searchAction.filter)
+                  absoluteFile
+                    .relativeTo(root)
+                    .path
+                    .contains(searchAction.filter, ignoreCase = true)
                 }
                 .map { it.toPasswordItem() }
                 .flowOn(dispatcherProvider.io())
@@ -254,37 +272,10 @@ constructor(
                 emptyList()
               }
             }
-            FilterMode.Fuzzy -> {
-              prefilteredResultFlow
-                .map {
-                  val item = it.toPasswordItem()
-                  Pair(item.fuzzyMatch(searchAction.filter), item)
-                }
-                .filter { it.first > 0 }
-                .flowOn(dispatcherProvider.io())
-                .toList()
-                .sortedWith(
-                  compareByDescending<Pair<Int, PasswordItem>> { it.first }
-                    .thenBy(itemComparator) { it.second }
-                )
-                .map { it.second }
-            }
           }
         SearchResult(passwordList, isFiltered = searchAction.filterMode != FilterMode.NoFilter)
       }
       .flowOn(dispatcherProvider.io())
-
-  private fun shouldTake(file: File) =
-    with(file) {
-      if (showHiddenContents) {
-        return !file.name.startsWith(".git")
-      }
-      if (isDirectory) {
-        !isHidden
-      } else {
-        !isHidden && file.extension == "gpg"
-      }
-    }
 
   private fun listFiles(dir: File): Flow<File> {
     return dir.listFiles(::shouldTake)?.asFlow() ?: emptyFlow()
@@ -312,6 +303,18 @@ constructor(
 
   private val navigationStack = ArrayDeque<NavigationStackEntry>()
 
+  fun shouldTake(file: File): Boolean =
+    with(file) {
+      if (showHiddenContents) {
+        return !name.startsWith(".git")
+      }
+      if (isDirectory) {
+        !isHidden
+      } else {
+        !isHidden && extension == "gpg"
+      }
+    }
+
   fun navigateTo(
     newDirectory: File = root,
     listMode: ListMode = ListMode.AllEntries,
@@ -320,7 +323,9 @@ constructor(
   ) {
     require(newDirectory.isInsideRepository()) { "Trying to access target outside the repository" }
     if (!newDirectory.exists()) return
-    require(newDirectory.isDirectory) { "Can only navigate to a directory" }
+    require(newDirectory.isDirectory) {
+      "Cannot navigate into non-directory ${newDirectory}"
+    }
     if (pushPreviousLocation) {
       navigationStack.addFirst(NavigationStackEntry(_currentDir.value, recyclerViewState))
     }
@@ -361,7 +366,7 @@ constructor(
   fun search(
     filter: String,
     baseDirectory: File? = null,
-    filterMode: FilterMode = FilterMode.Fuzzy,
+    filterMode: FilterMode = FilterMode.Exact,
     searchMode: SearchMode? = null,
     listMode: ListMode = ListMode.AllEntries,
   ) {
@@ -400,7 +405,7 @@ constructor(
       // path separator.
       val suffix = """(?:\.gpg|/)"""
       // Match any relative path with a component that is a subdomain of the filter.
-      return Regex(prefix + subdomain + suffix)
+      return Regex(prefix + subdomain + suffix, RegexOption.IGNORE_CASE)
     }
   }
 }

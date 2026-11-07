@@ -19,6 +19,7 @@ import app.passwordstore.R
 import app.passwordstore.crypto.KeyUtils
 import app.passwordstore.crypto.PGPIdentifier
 import app.passwordstore.crypto.PGPKey
+import app.passwordstore.util.crypto.AESEncryption
 import app.passwordstore.util.extensions.getString
 import app.passwordstore.util.extensions.gitSecrets
 import app.passwordstore.util.extensions.sharedPrefs
@@ -35,7 +36,9 @@ import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.PrivateKey
 import java.security.PublicKey
-import java.security.spec.X509EncodedKeySpec
+import java.security.SecureRandom
+import java.security.spec.ECGenParameterSpec
+import java.security.spec.PKCS8EncodedKeySpec
 import javax.crypto.SecretKey
 import javax.crypto.SecretKeyFactory
 import logcat.asLog
@@ -43,9 +46,10 @@ import logcat.logcat
 import net.schmizz.sshj.SSHClient
 import net.schmizz.sshj.common.Buffer
 import net.schmizz.sshj.common.KeyType
-import net.schmizz.sshj.common.SSHRuntimeException
+import net.schmizz.sshj.common.SecurityUtils
 import net.schmizz.sshj.userauth.keyprovider.KeyProvider
 import net.schmizz.sshj.userauth.password.PasswordFinder
+import org.bouncycastle.jce.provider.BouncyCastleProvider
 
 private const val PROVIDER_ANDROID_KEY_STORE = "AndroidKeyStore"
 private const val KEYSTORE_ALIAS = "sshkey"
@@ -66,41 +70,9 @@ fun parseSshPublicKey(sshPublicKey: String): PublicKey? {
   return Buffer.PlainBuffer(Base64.decode(sshKeyParts[1], Base64.NO_WRAP)).readPublicKey()
 }
 
-internal fun normalizeForSshj(key: PublicKey): PublicKey {
-  if (KeyType.fromKey(key) != KeyType.UNKNOWN) return key
-
-  val encoded =
-    key.encoded
-      ?: throw SSHRuntimeException(
-        "Cannot normalize key: encoded form is null (${key.javaClass.name})"
-      )
-
-  val bcAlgorithm =
-    when (key.algorithm) {
-      "EdDSA",
-      "Ed25519",
-      "1.3.101.112" -> "Ed25519"
-      "Ed448",
-      "1.3.101.113" -> "Ed448"
-      else -> key.algorithm
-    }
-
-  return runCatching {
-      KeyFactory.getInstance(bcAlgorithm, "BC").generatePublic(X509EncodedKeySpec(encoded))
-    }
-    .getOrElse { error ->
-      logcat("normalizeForSshj") { error.asLog() }
-      throw SSHRuntimeException(
-        "Cannot normalize ${key.javaClass.name} (algorithm=${key.algorithm}) for SSHJ",
-        error,
-      )
-    }
-}
-
 fun toSshPublicKey(publicKey: PublicKey): String {
-  val normalizedKey = normalizeForSshj(publicKey)
-  val rawPublicKey = Buffer.PlainBuffer().putPublicKey(normalizedKey).compactData
-  val keyType = KeyType.fromKey(normalizedKey)
+  val rawPublicKey = Buffer.PlainBuffer().putPublicKey(publicKey).compactData
+  val keyType = KeyType.fromKey(publicKey)
   return "$keyType ${Base64.encodeToString(rawPublicKey, Base64.NO_WRAP)}"
 }
 
@@ -109,7 +81,7 @@ object SshKey {
     get() = if (publicKeyFile.exists()) publicKeyFile.readText() else null
 
   val canShowSshPublicKey
-    get() = type in listOf(Type.KeystoreNative, Type.ImportedPGP)
+    get() = type in listOf(Type.KeystoreNative, Type.KeystoreWrappedEd25519, Type.ImportedPGP)
 
   val exists
     get() = type != null
@@ -120,26 +92,32 @@ object SshKey {
   val mustAuthenticate: Boolean
     get() {
       return runCatching {
-          when (type) {
-            Type.KeystoreNative ->
-              when (val key = androidKeystore.getKey(KEYSTORE_ALIAS, null)) {
-                is PrivateKey -> {
-                  val factory = KeyFactory.getInstance(key.algorithm, PROVIDER_ANDROID_KEY_STORE)
-                  return@runCatching factory
-                    .getKeySpec(key, KeyInfo::class.java)
-                    .isUserAuthenticationRequired
-                }
-                is SecretKey -> {
-                  val factory =
-                    SecretKeyFactory.getInstance(key.algorithm, PROVIDER_ANDROID_KEY_STORE)
-                  return@runCatching (factory.getKeySpec(key, KeyInfo::class.java) as KeyInfo)
-                    .isUserAuthenticationRequired
-                }
-                else -> throw IllegalStateException("SSH key does not exist in Keystore")
+        when (type) {
+          Type.KeystoreNative ->
+            when (val key = androidKeystore.getKey(KEYSTORE_ALIAS, null)) {
+              is PrivateKey -> {
+                val factory = KeyFactory.getInstance(key.algorithm, PROVIDER_ANDROID_KEY_STORE)
+                return@runCatching factory
+                  .getKeySpec(key, KeyInfo::class.java)
+                  .isUserAuthenticationRequired
               }
-            else -> return@runCatching false
+              is SecretKey -> {
+                val factory =
+                  SecretKeyFactory.getInstance(key.algorithm, PROVIDER_ANDROID_KEY_STORE)
+                return@runCatching (factory.getKeySpec(key, KeyInfo::class.java) as KeyInfo)
+                  .isUserAuthenticationRequired
+              }
+              else -> throw IllegalStateException("SSH key does not exist in Keystore")
+            }
+          Type.KeystoreWrappedEd25519 -> {
+            context.gitSecrets
+              .getString(KEYSTORE_ALIAS, "false:")
+              ?.split(":", limit = 2)
+              ?.getOrNull(0) == "true"
           }
+          else -> return@runCatching false
         }
+      }
         .getOrElse { error ->
           // It is fine to swallow the exception here since it will reappear when the key
           // is used for SSH authentication and can then be shown in the UI.
@@ -168,14 +146,16 @@ object SshKey {
     else false
   }
 
-  public enum class Type(val value: String) {
+  enum class Type(val value: String) {
     Imported("imported"),
     KeystoreNative("keystore_native"),
+    KeystoreWrappedEd25519("keystore_wrapped_eddsa"),
     ImportedPGP("imported_pgp");
 
     companion object {
+      private val mapByValue = entries.associateBy { it.value }
 
-      fun fromValue(value: String?): Type? = entries.associateBy { it.value }[value]
+      fun fromValue(value: String?): Type? = mapByValue[value]
     }
   }
 
@@ -199,7 +179,7 @@ object SshKey {
       KeyProperties.KEY_ALGORITHM_EC,
       {
         setKeySize(256)
-        setAlgorithmParameterSpec(java.security.spec.ECGenParameterSpec("secp256r1"))
+        setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
         setDigests(KeyProperties.DIGEST_SHA256)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
           setIsStrongBoxBacked(isStrongBoxSupported)
@@ -210,6 +190,7 @@ object SshKey {
 
   fun delete() {
     androidKeystore.deleteEntry(KEYSTORE_ALIAS)
+    context.gitSecrets.edit { remove(KEYSTORE_ALIAS) } // encrypted EdDsa
     context.sharedPrefs.edit { remove(PreferenceKeys.SSH_PGP_KEY_ID) }
     context.gitSecrets.edit { remove(PreferenceKeys.SSH_KEY_LOCAL_PASSPHRASE) }
 
@@ -255,7 +236,10 @@ object SshKey {
         context.getString(R.string.ssh_key_import_error_not_an_ssh_key_message)
       )
 
-    val userId = context.sharedPrefs.getString(PreferenceKeys.GIT_CONFIG_AUTHOR_EMAIL) ?: "nn@aps"
+    val userId =
+      context.sharedPrefs.getString(PreferenceKeys.GIT_CONFIG_AUTHOR_EMAIL, null).let {
+        if (it.isNullOrEmpty()) "aps@" + android.os.Build.MODEL.replace(' ', '_') else it
+      }
 
     // At this point, we are reasonably confident that we have actually been provided a private
     // key and delete the old key.
@@ -270,7 +254,6 @@ object SshKey {
   fun generateKeystoreNativeKey(algorithm: Algorithm, requireAuthentication: Boolean) {
     delete()
 
-    // Generate Keystore-backed private key.
     val parameterSpec =
       KeyGenParameterSpec.Builder(KEYSTORE_ALIAS, KeyProperties.PURPOSE_SIGN).run {
         apply(algorithm.applyToSpec)
@@ -289,16 +272,53 @@ object SshKey {
       }
     val keyPair =
       KeyPairGenerator.getInstance(algorithm.algorithm, PROVIDER_ANDROID_KEY_STORE).run {
-        initialize(parameterSpec)
+        initialize(parameterSpec, SecureRandom())
         generateKeyPair()
       }
 
-    val userId = context.sharedPrefs.getString(PreferenceKeys.GIT_CONFIG_AUTHOR_EMAIL) ?: "nn@aps"
+    val userId =
+      context.sharedPrefs.getString(PreferenceKeys.GIT_CONFIG_AUTHOR_EMAIL, null).let {
+        if (it.isNullOrEmpty()) "aps@" + android.os.Build.MODEL.replace(' ', '_') else it
+      }
 
     // Write public key in SSH format to .ssh_key.pub.
     publicKeyFile.writeText(toSshPublicKey(keyPair.public) + " " + userId)
 
     type = Type.KeystoreNative
+  }
+
+  fun generateKeystoreWrappedEd25519Key(requireAuthentication: Boolean) {
+    delete()
+
+    // Generate the Ed25519 key pair, encrypt the private key and store it away
+    val keyPair =
+      KeyPairGenerator.getInstance("EdDSA", BouncyCastleProvider()).run {
+        initialize(ECGenParameterSpec("ed25519"), SecureRandom())
+        generateKeyPair()
+      }
+
+    val privateEncodedEncrypted =
+      AESEncryption.encrypt(
+          keyPair.private.encoded,
+          if (requireAuthentication) AESEncryption.KeyType.PERSISTENT_WITH_PIN
+          else AESEncryption.KeyType.PERSISTENT,
+        )
+        ?.concatToString()
+
+    context.gitSecrets.edit {
+      putString(
+        KEYSTORE_ALIAS,
+        "${requireAuthentication}:" + privateEncodedEncrypted,
+      )
+    }
+
+    val userId =
+      context.sharedPrefs.getString(PreferenceKeys.GIT_CONFIG_AUTHOR_EMAIL, null).let {
+        if (it.isNullOrEmpty()) "aps@" + android.os.Build.MODEL.replace(' ', '_') else it
+      }
+    publicKeyFile.writeText(toSshPublicKey(keyPair.public) + " " + userId)
+
+    type = Type.KeystoreWrappedEd25519
   }
 
   fun usePgpAuthKey(key: PGPKey) {
@@ -327,37 +347,73 @@ object SshKey {
     when (type) {
       Type.Imported -> client.loadKeys(privateKeyFile.absolutePath, passphraseFinder)
       Type.KeystoreNative -> provideKeystoreNativeKey(client)
+      Type.KeystoreWrappedEd25519 -> provideKeystoreWrappedEd25519Key(client)
       Type.ImportedPGP -> providePgpAuthenticationKey(client, passphraseFinder)
       null -> null
     }
 
-  private fun provideKeystoreNativeKey(client: SSHClient): KeyProvider =
-    runCatching {
-        val publicKey = androidKeystore.sshPublicKey ?: throw NullPointerException()
-        val privateKey = androidKeystore.sshPrivateKey ?: throw NullPointerException()
-        client.loadKeys(KeyPair(publicKey, privateKey))
-      }
-      .getOrElse { error ->
-        logcat { error.asLog() }
-        throw IOException(
-          context.getString(R.string.ssh_use_pgp_key_error_unlocking_from_keystore_message),
-          error,
-        )
-      }
+  private fun provideKeystoreNativeKey(client: SSHClient): KeyProvider = runCatching {
+    val publicKey = androidKeystore.sshPublicKey ?: throw NullPointerException()
+    val privateKey = androidKeystore.sshPrivateKey ?: throw NullPointerException()
+
+    /**
+     * SSHJ 0.41.1 resets the BouncyCastle registration mode when its configured provider is
+     * cleared. Clear the provider first, then explicitly disable BC so Android Keystore-backed
+     * private keys are signed by the platform provider without requiring an exportable encoding.
+     */
+    SecurityUtils.setSecurityProvider(null)
+    SecurityUtils.setRegisterBouncyCastle(false)
+
+    client.loadKeys(KeyPair(publicKey, privateKey))
+  }
+    .getOrElse { error ->
+      logcat { error.asLog() }
+      throw IOException(
+        context.getString(R.string.ssh_use_pgp_key_error_unlocking_from_keystore_message),
+        error,
+      )
+    }
+
+  private fun provideKeystoreWrappedEd25519Key(client: SSHClient): KeyProvider = runCatching {
+    val publicKey = sshPublicKey?.let { parseSshPublicKey(it) } ?: throw NullPointerException()
+
+    val mustAuthenticateAndPrivateKeyEncrypted =
+      context.gitSecrets.getString(KEYSTORE_ALIAS, "false:")?.split(":", limit = 2)
+
+    val privateKeyEncoded =
+      AESEncryption.decryptToByteArray(
+        mustAuthenticateAndPrivateKeyEncrypted?.getOrNull(1)?.toCharArray(),
+        if (mustAuthenticateAndPrivateKeyEncrypted?.getOrNull(0) == "true")
+          AESEncryption.KeyType.PERSISTENT_WITH_PIN
+        else AESEncryption.KeyType.PERSISTENT,
+      )
+
+    val keyFactory = KeyFactory.getInstance("Ed25519", BouncyCastleProvider())
+    val keySpec = PKCS8EncodedKeySpec(privateKeyEncoded)
+    val privateKey = keyFactory.generatePrivate(keySpec)
+
+    client.loadKeys(KeyPair(publicKey, privateKey))
+  }
+    .getOrElse { error ->
+      logcat { error.asLog() }
+      throw IOException(
+        context.getString(R.string.ssh_use_pgp_key_error_unlocking_wrapped_ed25519_message),
+        error,
+      )
+    }
 
   private fun providePgpAuthenticationKey(
     client: SSHClient,
     passphraseFinder: PasswordFinder,
-  ): KeyProvider =
-    runCatching {
-        (passphraseFinder as CredentialFinder).unlockAuthKeyPair()?.let { client.loadKeys(it) }
-          ?: throw NullPointerException()
-      }
-      .getOrElse { error ->
-        logcat { error.asLog() }
-        throw IOException(
-          context.getString(R.string.ssh_use_pgp_key_error_unlocking_pgp_auth_subkey_message),
-          error,
-        )
-      }
+  ): KeyProvider = runCatching {
+    (passphraseFinder as CredentialFinder).unlockAuthKeyPair()?.let { client.loadKeys(it) }
+      ?: throw NullPointerException()
+  }
+    .getOrElse { error ->
+      logcat { error.asLog() }
+      throw IOException(
+        context.getString(R.string.ssh_use_pgp_key_error_unlocking_pgp_auth_subkey_message),
+        error,
+      )
+    }
 }

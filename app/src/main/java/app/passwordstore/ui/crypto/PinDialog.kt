@@ -15,9 +15,7 @@ import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.setFragmentResult
 import app.passwordstore.R
 import app.passwordstore.databinding.DialogPinEntryBinding
-import app.passwordstore.util.extensions.finish
 import app.passwordstore.util.extensions.unsafeLazy
-import app.passwordstore.util.extensions.wipe
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /** [DialogFragment] to request a PIN from the user and forward it along. */
@@ -25,6 +23,11 @@ class PinDialog : DialogFragment() {
 
   private val binding by unsafeLazy { DialogPinEntryBinding.inflate(layoutInflater) }
   private var isError: Boolean = false
+
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    isCancelable = false // disable tapping BACK / fragment cancel
+  }
 
   override fun onCreateDialog(savedInstanceState: Bundle?): AlertDialog {
     val builder = MaterialAlertDialogBuilder(requireContext())
@@ -37,7 +40,12 @@ class PinDialog : DialogFragment() {
     binding.descriptionText.setText(descriptionText)
 
     builder.setPositiveButton(android.R.string.ok) { _, _ -> setPinAndDismiss() }
+    builder.setNegativeButton(R.string.dialog_cancel) { d, _ -> d.cancel() }
+
     val dialog = builder.create()
+
+    dialog.setCanceledOnTouchOutside(false)
+
     dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
     dialog.setOnShowListener {
       var pinLength = 0
@@ -56,9 +64,9 @@ class PinDialog : DialogFragment() {
         setOnKeyListener { _, keyCode, _ ->
           if (keyCode == KeyEvent.KEYCODE_ENTER && pinLength >= 4) {
             setPinAndDismiss()
-            return@setOnKeyListener true
+            return@setOnKeyListener true // return true to consume Enter
           }
-          false
+          keyCode == KeyEvent.KEYCODE_BACK // return true to consume Back
         }
       }
     }
@@ -74,19 +82,24 @@ class PinDialog : DialogFragment() {
   }
 
   override fun onDismiss(dialog: DialogInterface) {
-    requireArguments().getCharArray(CLEAR_ON_DISMISS_TEXT_EXTRA)?.wipe()
     binding.pinEditText.text?.clear()
     super.onDismiss(dialog)
   }
 
   override fun onCancel(dialog: DialogInterface) {
     super.onCancel(dialog)
-    finish()
+    setFragmentResult(PIN_RESULT_KEY, Bundle().also { it.putBoolean(PIN_CANCEL, true) })
   }
 
   private fun setPinAndDismiss() {
     val pin = binding.pinEditText.text?.let { CharArray(it.length) { i -> it[i] } }
-    setFragmentResult(PIN_RESULT_KEY, Bundle().also { it.putCharArray(PIN_KEY, pin) })
+    setFragmentResult(
+      PIN_RESULT_KEY,
+      Bundle().also {
+        it.putCharArray(PIN_KEY, pin)
+        it.putBoolean(PIN_CANCEL, false)
+      },
+    )
     dismissAllowingStateLoss()
   }
 
@@ -94,22 +107,20 @@ class PinDialog : DialogFragment() {
 
     private const val TITLE_TEXT_EXTRA = "title_text"
     private const val DESCRIPTION_TEXT_EXTRA = "description_text"
-    private const val CLEAR_ON_DISMISS_TEXT_EXTRA = "clear_chars_text"
 
     const val PIN_RESULT_KEY = "pin_result"
     const val PIN_KEY = "pin"
+    const val PIN_CANCEL = "cancel"
 
     fun newInstance(
       title: String,
       description: String,
-      clearOnDismiss: CharArray? = null,
     ): PinDialog {
       val extras =
         Bundle().also {
           it.apply {
             putString(TITLE_TEXT_EXTRA, title)
             putString(DESCRIPTION_TEXT_EXTRA, description)
-            putCharArray(CLEAR_ON_DISMISS_TEXT_EXTRA, clearOnDismiss)
           }
         }
       val fragment = PinDialog()

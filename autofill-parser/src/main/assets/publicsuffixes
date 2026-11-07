@@ -1,4 +1,4 @@
-141481
+147794
 119
 *.001.test.code-builder-stg.platform.salesforce.com
 *.0e.vc
@@ -24,6 +24,7 @@
 *.airflow.ap-southeast-3.on.aws
 *.airflow.ap-southeast-4.on.aws
 *.airflow.ap-southeast-5.on.aws
+*.airflow.ap-southeast-7.on.aws
 *.airflow.ca-central-1.on.aws
 *.airflow.ca-west-1.on.aws
 *.airflow.cn-north-1.on.amazonwebservices.com.cn
@@ -44,32 +45,41 @@
 *.airflow.us-east-2.on.aws
 *.airflow.us-west-1.on.aws
 *.airflow.us-west-2.on.aws
+*.aivencloud.com
 *.alces.network
 *.ap-east-1.airflow.amazonaws.com
+*.ap-east-1.cs.amazonlightsail.com
 *.ap-east-1.rds.amazonaws.com
 *.ap-east-2.rds.amazonaws.com
 *.ap-north-1.r.cloud.int.apple
 *.ap-northeast-1.airflow.amazonaws.com
+*.ap-northeast-1.cs.amazonlightsail.com
 *.ap-northeast-1.rds.amazonaws.com
 *.ap-northeast-2.airflow.amazonaws.com
+*.ap-northeast-2.cs.amazonlightsail.com
 *.ap-northeast-2.rds.amazonaws.com
 *.ap-northeast-3.airflow.amazonaws.com
 *.ap-northeast-3.rds.amazonaws.com
 *.ap-south-1.airflow.amazonaws.com
+*.ap-south-1.cs.amazonlightsail.com
 *.ap-south-1.r.cloud.int.apple
 *.ap-south-1.rds.amazonaws.com
 *.ap-south-2.airflow.amazonaws.com
 *.ap-south-2.r.cloud.int.apple
 *.ap-south-2.rds.amazonaws.com
 *.ap-southeast-1.airflow.amazonaws.com
+*.ap-southeast-1.cs.amazonlightsail.com
 *.ap-southeast-1.rds.amazonaws.com
 *.ap-southeast-2.airflow.amazonaws.com
+*.ap-southeast-2.cs.amazonlightsail.com
 *.ap-southeast-2.rds.amazonaws.com
 *.ap-southeast-3.airflow.amazonaws.com
+*.ap-southeast-3.cs.amazonlightsail.com
 *.ap-southeast-3.rds.amazonaws.com
 *.ap-southeast-4.airflow.amazonaws.com
 *.ap-southeast-4.rds.amazonaws.com
 *.ap-southeast-5.airflow.amazonaws.com
+*.ap-southeast-5.cs.amazonlightsail.com
 *.ap-southeast-5.rds.amazonaws.com
 *.ap-southeast-6.rds.amazonaws.com
 *.ap-southeast-7.airflow.amazonaws.com
@@ -83,14 +93,17 @@
 *.auiusercontent.com
 *.awdev.ca
 *.awsapprunner.com
+*.azure.databricksapps.com
 *.azurecontainer.io
 *.beget.app
 *.begetcdn.cloud
 *.build.run
 *.builder.code.com
+*.builtwithrocket.new
 *.bwcloud-os-instance.de
 *.c.ts.net
 *.ca-central-1.airflow.amazonaws.com
+*.ca-central-1.cs.amazonlightsail.com
 *.ca-central-1.rds.amazonaws.com
 *.ca-west-1.airflow.amazonaws.com
 *.ca-west-1.rds.amazonaws.com
@@ -108,7 +121,8 @@
 *.compute.amazonaws.com
 *.compute.amazonaws.com.cn
 *.compute.estate
-*.cryptonomic.net
+*.compute.herokuapp.com
+*.cursorusercontent.com
 *.customer-oci.com
 *.d.crm.dev
 *.database.run
@@ -121,20 +135,28 @@
 *.elb.amazonaws.com
 *.elb.amazonaws.com.cn
 *.er
+*.eth.limo
+*.eth.link
 *.eu-central-1.airflow.amazonaws.com
+*.eu-central-1.cs.amazonlightsail.com
 *.eu-central-1.r.cloud.int.apple
 *.eu-central-1.rds.amazonaws.com
 *.eu-central-2.airflow.amazonaws.com
 *.eu-central-2.rds.amazonaws.com
 *.eu-north-1.airflow.amazonaws.com
+*.eu-north-1.cs.amazonlightsail.com
 *.eu-north-1.r.cloud.int.apple
 *.eu-south-1.airflow.amazonaws.com
 *.eu-south-2.airflow.amazonaws.com
+*.eu-south-2.cs.amazonlightsail.com
 *.eu-west-1.airflow.amazonaws.com
+*.eu-west-1.cs.amazonlightsail.com
 *.eu-west-1.rds.amazonaws.com
 *.eu-west-2.airflow.amazonaws.com
+*.eu-west-2.cs.amazonlightsail.com
 *.eu-west-2.rds.amazonaws.com
 *.eu-west-3.airflow.amazonaws.com
+*.eu-west-3.cs.amazonlightsail.com
 *.eu-west-3.rds.amazonaws.com
 *.ewp.live
 *.ex.futurecms.at
@@ -189,7 +211,6 @@
 *.oci.customer-oci.com
 *.ocp.customer-oci.com
 *.ocs.customer-oci.com
-*.on-acorn.io
 *.on-k3s.io
 *.on-rancher.cloud
 *.on-rio.io
@@ -198,6 +219,7 @@
 *.oraclegovcloudapps.uk
 *.otap.co
 *.owo.codes
+*.p.azurewebsites.net
 *.pa.crm.dev
 *.paywhirl.com
 *.pb.crm.dev
@@ -218,11 +240,13 @@
 *.raw.icp1.io
 *.rds.cn-north-1.amazonaws.com.cn
 *.rds.cn-northwest-1.amazonaws.com.cn
+*.replit.dev
 *.run.app
 *.s.brave.app
 *.s.brave.dev
 *.s.brave.io
 *.sa-east-1.airflow.amazonaws.com
+*.sa-east-1.cs.amazonlightsail.com
 *.sa-east-1.rds.amazonaws.com
 *.sapporo.jp
 *.sch.uk
@@ -238,6 +262,7 @@
 *.stolos.io
 *.svc.firenet.ch
 *.sys.qcx.io
+*.teams.replit.dev
 *.telebit.xyz
 *.transurl.be
 *.transurl.eu
@@ -248,9 +273,11 @@
 *.us-central-1.r.cloud.int.apple
 *.us-central-2.r.cloud.int.apple
 *.us-east-1.airflow.amazonaws.com
+*.us-east-1.cs.amazonlightsail.com
 *.us-east-1.r.cloud.int.apple
 *.us-east-1.rds.amazonaws.com
 *.us-east-2.airflow.amazonaws.com
+*.us-east-2.cs.amazonlightsail.com
 *.us-east-2.r.cloud.int.apple
 *.us-east-2.rds.amazonaws.com
 *.us-gov-east-1.rds.amazonaws.com
@@ -260,6 +287,7 @@
 *.us-west-1.r.cloud.int.apple
 *.us-west-1.rds.amazonaws.com
 *.us-west-2.airflow.amazonaws.com
+*.us-west-2.cs.amazonlightsail.com
 *.us-west-2.r.cloud.int.apple
 *.us-west-2.rds.amazonaws.com
 *.us-west-3.r.cloud.int.apple
@@ -283,6 +311,7 @@
 *.yokohama.jp
 *.zerops.app
 *.zerops.zone
+*.ztna-dingtalk.com
 0.bg
 0am.jp
 0g0.jp
@@ -417,7 +446,6 @@ ac.rw
 ac.se
 ac.sz
 ac.th
-ac.tj
 ac.tz
 ac.ug
 ac.uk
@@ -444,7 +472,6 @@ actor
 ad
 ad.jp
 adachi.tokyo.jp
-adaptable.app
 adimo.co.uk
 adm.br
 adm.ec
@@ -469,6 +496,7 @@ aem.network
 aem.page
 aem.reviews
 aero
+aero.in
 aero.mv
 aerobatic.aero
 aeroclub.aero
@@ -510,6 +538,7 @@ ai.id
 ai.in
 ai.jo
 ai.kr
+ai.studio
 ai.vn
 aibetsu.hokkaido.jp
 aichi.jp
@@ -531,7 +560,6 @@ airtraffic.aero
 aisai.aichi.jp
 aisho.shiga.jp
 aiven.app
-aivencloud.com
 aizubange.fukushima.jp
 aizumi.tokushima.jp
 aizumisato.fukushima.jp
@@ -577,7 +605,6 @@ aland.fi
 alessandria.it
 alesund.no
 algard.no
-aliases121.com
 alibaba
 alibabacloudcs.com
 alipay
@@ -585,7 +612,6 @@ allfinanz
 allstate
 ally
 alp1.ae.flow.ch
-alpha-myqnapcloud.com
 alsace
 alstahaug.no
 alstom
@@ -595,6 +621,7 @@ alta.no
 altervista.org
 alto-adige.it
 altoadige.it
+alumni.in
 alvdal.no
 alwaysdata.net
 am
@@ -608,6 +635,7 @@ amagasaki.hyogo.jp
 amakusa.kumamoto.jp
 amami.kagoshima.jp
 amazon
+amazonlightsail.com
 ambulance.aero
 americanexpress
 americanfamily
@@ -618,6 +646,7 @@ amica
 amli.no
 amot.no
 amplifyapp.com
+ams.scw.site
 amsterdam
 an.it
 analytics
@@ -672,10 +701,13 @@ ap-northeast-1.elasticbeanstalk.com
 ap-northeast-2.elasticbeanstalk.com
 ap-northeast-3.elasticbeanstalk.com
 ap-south-1.elasticbeanstalk.com
+ap-south-2.elasticbeanstalk.com
 ap-southeast-1.elasticbeanstalk.com
 ap-southeast-2.elasticbeanstalk.com
 ap-southeast-3.elasticbeanstalk.com
+ap-southeast-4.elasticbeanstalk.com
 ap-southeast-5.elasticbeanstalk.com
+ap-southeast-6.elasticbeanstalk.com
 ap-southeast-7.elasticbeanstalk.com
 ap.gov.br
 ap.gov.pl
@@ -687,7 +719,6 @@ apartments
 api.br
 api.gov.uk
 api.lp.dev
-api.stdlib.com
 apigee.io
 app
 app-ionos.space
@@ -712,7 +743,6 @@ appwrite.network
 aq
 aq.it
 aquarelle
-aquila.it
 ar
 ar.it
 ar.us
@@ -722,7 +752,6 @@ arakawa.saitama.jp
 arakawa.tokyo.jp
 aramco
 arao.kumamoto.jp
-archer.replit.dev
 archi
 architectes.bj
 ardal.no
@@ -833,7 +862,7 @@ auction
 audi
 audible
 audio
-audnedaln.no
+audnedal.no
 augustow.pl
 aukra.no
 aure.no
@@ -843,7 +872,12 @@ aurskog-høland.no
 aus.basketball
 auspost
 austevoll.no
+australiacentral-01.azurewebsites.net
+australiacentral2-01.azurewebsites.net
+australiaeast-01.azurewebsites.net
+australiasoutheast-01.azurewebsites.net
 austrheim.no
+austriaeast-01.azurewebsites.net
 auth-fips.us-east-1.amazoncognito.com
 auth-fips.us-east-2.amazoncognito.com
 auth-fips.us-gov-east-1.amazoncognito.com
@@ -852,6 +886,7 @@ auth-fips.us-west-1.amazoncognito.com
 auth-fips.us-west-2.amazoncognito.com
 auth.af-south-1.amazoncognito.com
 auth.ap-east-1.amazoncognito.com
+auth.ap-east-2.amazoncognito.com
 auth.ap-northeast-1.amazoncognito.com
 auth.ap-northeast-2.amazoncognito.com
 auth.ap-northeast-3.amazoncognito.com
@@ -862,6 +897,7 @@ auth.ap-southeast-2.amazoncognito.com
 auth.ap-southeast-3.amazoncognito.com
 auth.ap-southeast-4.amazoncognito.com
 auth.ap-southeast-5.amazoncognito.com
+auth.ap-southeast-6.amazoncognito.com
 auth.ap-southeast-7.amazoncognito.com
 auth.ca-central-1.amazoncognito.com
 auth.ca-west-1.amazoncognito.com
@@ -902,6 +938,8 @@ avoues.fr
 aw
 awaji.hyogo.jp
 aws
+aws-gov.databricksapps.us
+aws.databricksapps.com
 awsapps.com
 awsglobalaccelerator.com
 ax
@@ -1057,6 +1095,7 @@ beer
 beiarn.no
 bel.tr
 belem.br
+belgiumcentral-01.azurewebsites.net
 bellevue.wa.us
 belluno.it
 benevento.it
@@ -1118,7 +1157,6 @@ birkenes.no
 bitbucket.io
 bitter.jp
 biz
-biz.at
 biz.az
 biz.bb
 biz.cy
@@ -1204,7 +1242,6 @@ bom
 bomlo.no
 bona.jp
 bond
-bones.replit.dev
 boo
 boo.jp
 book
@@ -1245,6 +1282,8 @@ brasilia.me
 brave.app
 brave.dev
 brave.io
+brazilsouth-01.azurewebsites.net
+brazilsoutheast-01.azurewebsites.net
 bremanger.no
 bremerton.wa.us
 brescia.it
@@ -1323,6 +1362,7 @@ c01.kr
 c66.me
 ca
 ca-central-1.elasticbeanstalk.com
+ca-west-1.elasticbeanstalk.com
 ca.eu.org
 ca.in
 ca.it
@@ -1358,12 +1398,14 @@ campinagrande.br
 campinas.br
 campobasso.it
 can.re
-canary.replit.dev
+canadacentral-01.azurewebsites.net
+canadaeast-01.azurewebsites.net
 candypop.jp
 canon
 cantho.vn
 canva-apps.cn
 canva-apps.com
+canva-code.cn
 canva-hosted-embed.com
 canva.link
 canva.run
@@ -1484,7 +1526,10 @@ ce.leg.br
 cechire.com
 center
 centralia.wa.us
+centralindia-01.azurewebsites.net
+centralus-01.azurewebsites.net
 centralus.azurestaticapps.net
+centraluseuap-01.azurewebsites.net
 ceo
 cern
 certification.aero
@@ -1511,6 +1556,7 @@ charity
 charter.aero
 chase
 chat
+chatgpt.site
 cheap
 cheap.jp
 chef.ec
@@ -1536,6 +1582,7 @@ chikuma.nagano.jp
 chikusei.ibaraki.jp
 chikushino.fukuoka.jp
 chikuzen.fukuoka.jp
+chilecentral-01.azurewebsites.net
 chillout.jp
 chimkent.su
 chino.nagano.jp
@@ -1591,6 +1638,7 @@ cl.it
 claims
 clan.rip
 claude.app
+claudeusercontent.com
 cleaning
 clerk.app
 clerkstage.app
@@ -1610,6 +1658,7 @@ cloud.fedoraproject.org
 cloud.goog
 cloud.interhostsolutions.be
 cloud.nospamproxy.com
+cloud.run
 cloud66.ws
 cloudaccess.host
 cloudaccess.net
@@ -1749,6 +1798,8 @@ cockpit.nl-ams.scw.cloud
 cockpit.pl-waw.scw.cloud
 cocotte.jp
 codeberg.page
+codepen.app
+codepen.dev
 codes
 codespot.com
 coffee
@@ -1915,6 +1966,28 @@ conf.au
 conf.lv
 conference.aero
 conn.uk
+consent-portal.bedrock-agentcore.ap-northeast-1.amazonaws.com
+consent-portal.bedrock-agentcore.ap-northeast-2.amazonaws.com
+consent-portal.bedrock-agentcore.ap-south-1.amazonaws.com
+consent-portal.bedrock-agentcore.ap-south-2.amazonaws.com
+consent-portal.bedrock-agentcore.ap-southeast-1.amazonaws.com
+consent-portal.bedrock-agentcore.ap-southeast-2.amazonaws.com
+consent-portal.bedrock-agentcore.ap-southeast-5.amazonaws.com
+consent-portal.bedrock-agentcore.ap-southeast-7.amazonaws.com
+consent-portal.bedrock-agentcore.ca-central-1.amazonaws.com
+consent-portal.bedrock-agentcore.eu-central-1.amazonaws.com
+consent-portal.bedrock-agentcore.eu-north-1.amazonaws.com
+consent-portal.bedrock-agentcore.eu-south-1.amazonaws.com
+consent-portal.bedrock-agentcore.eu-south-2.amazonaws.com
+consent-portal.bedrock-agentcore.eu-west-1.amazonaws.com
+consent-portal.bedrock-agentcore.eu-west-2.amazonaws.com
+consent-portal.bedrock-agentcore.eu-west-3.amazonaws.com
+consent-portal.bedrock-agentcore.sa-east-1.amazonaws.com
+consent-portal.bedrock-agentcore.us-east-1.amazonaws.com
+consent-portal.bedrock-agentcore.us-east-2.amazonaws.com
+consent-portal.bedrock-agentcore.us-gov-west-1.amazonaws.com
+consent-portal.bedrock-agentcore.us-west-1.amazonaws.com
+consent-portal.bedrock-agentcore.us-west-2.amazonaws.com
 construction
 consulado.st
 consultant.aero
@@ -2012,6 +2085,7 @@ cx
 cx.ua
 cy
 cy.eu.org
+cyb.ge
 cymru
 cyon.link
 cyon.site
@@ -2065,19 +2139,23 @@ ddl.fr-par.scw.cloud
 ddl.nl-ams.scw.cloud
 ddl.pl-waw.scw.cloud
 ddns-ip.net
+ddns.berlin
 ddns.me
 ddns.net
+ddns.wtf
 ddnsfree.com
 ddnsgeek.com
 ddnsguru.com
 ddnsking.com
 ddnss.de
 ddnss.org
+ddnssec.de
 dds
 de
 de.com
 de.cool
 de.eu.org
+de.object.ncloudstorage.com
 de.trendhosting.cloud
 de.us
 de5.net
@@ -2101,12 +2179,12 @@ dell-ogliastra.it
 dellogliastra.it
 deloitte
 delta
-demo.datacenter.fi
 demo.datadetect.com
 demo.jelastic.com
 democracia.bo
 democrat
 demon.nl
+denmarkeast-01.azurewebsites.net
 deno-staging.dev
 deno.dev
 deno.net
@@ -2123,14 +2201,12 @@ desi
 design
 design.aero
 det.br
-deta.app
-deta.dev
 deus-canvas.com
 deuxfleurs.eu
 deuxfleurs.page
 dev
-dev-myqnapcloud.com
 dev.br
+dev.cv
 dev.project-study.com
 development.run
 devices.resinstaging.io
@@ -2139,7 +2215,6 @@ df.leg.br
 dfirma.pl
 dgca.aero
 dgn.ec
-dh.bytemark.co.uk
 dhl
 diadem.cloud
 diamonds
@@ -2191,7 +2266,11 @@ dnsdojo.com
 dnsdojo.net
 dnsdojo.org
 dnsfor.me
+dnshome.at
+dnshome.cloud
 dnshome.de
+dnshome.eu
+dnshome.it
 dnsiskinky.com
 dnsking.ch
 dnsup.net
@@ -2263,6 +2342,7 @@ dyn.addr.tools
 dyn.cosidns.de
 dyn.ddnss.de
 dyn.home-webserver.de
+dyn.now
 dynalias.com
 dynalias.net
 dynalias.org
@@ -2291,6 +2371,7 @@ dyndns.org
 dyndns.tv
 dyndns.ws
 dyndns1.de
+dyndnssec.de
 dynns.com
 dynserv.org
 dynu.net
@@ -2311,8 +2392,14 @@ e2b.app
 e4.cz
 earth
 east-kazakhstan.su
+eastasia-01.azurewebsites.net
 eastasia.azurestaticapps.net
+eastasiastage-01.azurewebsites.net
+eastus-01.azurewebsites.net
+eastus2-01.azurewebsites.net
 eastus2.azurestaticapps.net
+eastus2euap-01.azurewebsites.net
+eastus3-01.azurewebsites.net
 easypanel.app
 easypanel.host
 eat
@@ -2691,6 +2778,7 @@ eu-2.evennode.com
 eu-3.evennode.com
 eu-4.evennode.com
 eu-central-1.elasticbeanstalk.com
+eu-central-2.elasticbeanstalk.com
 eu-north-1.elasticbeanstalk.com
 eu-south-1.elasticbeanstalk.com
 eu-south-2.elasticbeanstalk.com
@@ -2948,6 +3036,7 @@ fr-par-2.baremetal.scw.cloud
 fr.eu.org
 fr.it
 fra1-de.cloudjiffy.net
+frame.claudeusercontent.com
 framer.ai
 framer.app
 framer.media
@@ -2956,6 +3045,8 @@ framer.website
 framer.wiki
 framercanvas.com
 frana.no
+francecentral-01.azurewebsites.net
+francesouth-01.azurewebsites.net
 fredrikstad.no
 free
 freebox-os.com
@@ -2968,7 +3059,6 @@ freedesktop.org
 freemyip.com
 freesite.host
 freetls.fastly.net
-frei.no
 freight.aero
 frenchkiss.jp
 fresenius
@@ -3154,6 +3244,7 @@ gb
 gb.net
 gbiz
 gc.ca
+gcp.databricksapps.com
 gd
 gd.cn
 gda.pl
@@ -3182,6 +3273,8 @@ gentlentapis.com
 geo.br
 george
 georgia.su
+germanynorth-01.azurewebsites.net
+germanywestcentral-01.azurewebsites.net
 getmyip.com
 gets-it.net
 gf
@@ -3194,6 +3287,7 @@ gh.srv.us
 gi
 gialai.vn
 giehtavuoatna.no
+gielda.no
 gift
 gifts
 gifu.gifu.jp
@@ -3210,7 +3304,6 @@ girly.jp
 giske.no
 git-pages.rit.edu
 git-repos.de
-gitapp.si
 gitbook.io
 github.app
 github.io
@@ -3232,11 +3325,11 @@ gl.srv.us
 glass
 gle
 gleeze.com
+glideos.app
 gliding.aero
 gliwice.pl
 global
 global.prod.fastly.net
-global.replit.dev
 global.ssl.fastly.net
 globo
 glogow.pl
@@ -3491,6 +3584,7 @@ grimstad.no
 gripe
 griw.gov.pl
 grocery
+grok.me
 groks-the.info
 groks-this.info
 grondar.za
@@ -3578,7 +3672,6 @@ hachinohe.aomori.jp
 hachioji.tokyo.jp
 hachirogata.akita.jp
 hackclub.app
-hacker.replit.dev
 hadano.kanagawa.jp
 hadsel.no
 haebaru.okinawa.jp
@@ -3605,6 +3698,7 @@ hamada.shimane.jp
 hamamatsu.shizuoka.jp
 hamar.no
 hamaroy.no
+hamarøy.no
 hamatama.saga.jp
 hamatonbetsu.hokkaido.jp
 hamburg
@@ -3670,12 +3764,13 @@ health.vn
 healthcare
 heavy.jp
 heguri.nara.jp
+heimdns.de
+heimdns.online
 heiyu.space
 hekinan.aichi.jp
 helioho.st
 heliohost.us
 help
-helsinki
 hemne.no
 hemnes.no
 hemsedal.no
@@ -3686,6 +3781,7 @@ hercules-app.com
 hercules-dev.com
 here
 here-for-more.info
+here.now
 hermes
 herokuapp.com
 heroy.more-og-romsdal.no
@@ -3815,6 +3911,7 @@ holy.jp
 home-webserver.de
 home.arpa
 home.dyndns.org
+home64.de
 homebuilt.aero
 homedepot
 homedns.org
@@ -3853,6 +3950,7 @@ horten.no
 hosp.uk
 hospital
 host
+hosted-by-files.com
 hostedpi.com
 hosting
 hosting-cluster.nl
@@ -3895,7 +3993,6 @@ hyogo.jp
 hypernode.io
 hyuga.miyazaki.jp
 hyundai
-hzc.io
 hábmer.no
 hámmárfeasta.no
 hápmir.no
@@ -3910,6 +4007,7 @@ i.ng
 i.ph
 i.se
 i234.me
+ia.bo
 ia.br
 ia.us
 ia.ve
@@ -3952,7 +4050,6 @@ id.lv
 id.ly
 id.repl.co
 id.replit.app
-id.replit.dev
 id.us
 id.vn
 ide.kyoto.jp
@@ -4060,7 +4157,9 @@ independent-review.uk
 inderoy.no
 inderøy.no
 indevs.in
+indiasouthcentral-01.azurewebsites.net
 indigena.bo
+indonesiacentral-01.azurewebsites.net
 industria.bo
 industries
 ine.kyoto.jp
@@ -4070,7 +4169,6 @@ inf.mk
 inf.ua
 infiniti
 info
-info.at
 info.az
 info.bb
 info.bd
@@ -4161,7 +4259,10 @@ ipfs.storacha.link
 ipfs.w3s.link
 ipifony.net
 ipiranga
+ipv64.de
+ipv64.net
 iq
+iqhs.pl
 ir
 ir.md
 iran.liara.run
@@ -4277,6 +4378,8 @@ ishinomaki.miyagi.jp
 isla.pr
 ismaili
 ispmanager.name
+israelcentral-01.azurewebsites.net
+israelnorthwest-01.azurewebsites.net
 isshiki.aichi.jp
 issmarterthanyou.com
 ist
@@ -4295,6 +4398,7 @@ it1.jenv-aruba.cloud
 itabashi.tokyo.jp
 itako.ibaraki.jp
 itakura.gunma.jp
+italynorth-01.azurewebsites.net
 itami.hyogo.jp
 itano.tokushima.jp
 itau
@@ -4347,7 +4451,8 @@ jaguar
 jambyl.su
 jampa.br
 jan-mayen.no
-janeway.replit.dev
+japaneast-01.azurewebsites.net
+japanwest-01.azurewebsites.net
 java
 jaworzno.pl
 jc.neen.it
@@ -4381,6 +4486,8 @@ jewelry
 jgora.pl
 jinsekikogen.hiroshima.jp
 jio
+jioindiacentral-01.azurewebsites.net
+jioindiawest-01.azurewebsites.net
 jl.cn
 jll
 jls-sto1.elastx.net
@@ -4413,8 +4520,14 @@ joyo.kyoto.jp
 jozi.biz
 jp
 jp.eu.org
+jp.jp4.object.ncpstorage.com
+jp.jp4.object.private.ncpstorage.com
+jp.jp5.object.ncpstorage.com
+jp.jp5.object.private.ncpstorage.com
 jp.net
 jp.ngrok.io
+jp.object.ncpstorage.com
+jp.object.private.ncpstorage.com
 jpmorgan
 jpn.com
 jpn.org
@@ -4424,7 +4537,6 @@ js.org
 js.wpenginepowered.com
 ju.mp
 juegos
-juniper
 jur.pro
 jus.br
 jx.cn
@@ -4581,6 +4693,7 @@ karelia.su
 kariwa.niigata.jp
 kariya.aichi.jp
 karlsoy.no
+karlsøy.no
 karmoy.no
 karmøy.no
 karpacz.pl
@@ -4700,7 +4813,6 @@ kilo.jp
 kiloapps.ai
 kiloapps.io
 kim
-kim.replit.dev
 kimino.wakayama.jp
 kimitsu.chiba.jp
 kimobetsu.hokkaido.jp
@@ -4711,9 +4823,7 @@ kingston.wa.us
 kinko.kagoshima.jp
 kinokawa.wakayama.jp
 kira.aichi.jp
-kira.replit.dev
 kirara.st
-kirk.replit.dev
 kirkenes.no
 kirovograd.ua
 kiryu.gunma.jp
@@ -4761,7 +4871,6 @@ km
 km.ua
 kmpsp.gov.pl
 kn
-knightpoint.systems
 knowsitall.info
 knx-server.net
 kobayashi.miyazaki.jp
@@ -4804,6 +4913,8 @@ koobin.events
 koori.fukushima.jp
 kop.id
 kopervik.no
+koreacentral-01.azurewebsites.net
+koreasouth-01.azurewebsites.net
 koriyama.fukushima.jp
 koryo.nara.jp
 kosai.shizuoka.jp
@@ -4833,9 +4944,27 @@ kpmg
 kpn
 kppsp.gov.pl
 kr
+kr-naver-dev.ncloudstorage.com
+kr-naver-dev.website.ncloudstorage.com
+kr-naver.ncloudstorage.com
+kr-naver.website.ncloudstorage.com
+kr-private.gov-ncloudstorage.com
+kr-private.ncloudstorage.com
 kr.eu.org
+kr.gov-ncloudstorage.com
 kr.it
+kr.ncloudstorage.com
+kr.object.fin-ncloudstorage.com
+kr.object.gov-ncloudstorage.com
+kr.object.ncloudstorage.com
+kr.object.ncpstorage.com
+kr.object.private.fin-ncloudstorage.com
+kr.object.private.gov-ncloudstorage.com
+kr.object.private.ncloudstorage.com
+kr.object.private.ncpstorage.com
+kr.objectstorage.ncloud.com
 kr.ua
+kr.website.ncloudstorage.com
 kraanghke.no
 kragero.no
 kragerø.no
@@ -4850,6 +4979,8 @@ kristiansund.no
 krodsherad.no
 krokstadelva.no
 kropyvnytskyi.ua
+krs.object.gov-ncloudstorage.com
+krs.object.private.gov-ncloudstorage.com
 krym.ua
 kråanghke.no
 krødsherad.no
@@ -5157,6 +5288,7 @@ living
 livorno.it
 lk
 llc
+llc.ge
 llp
 ln.cn
 lo.it
@@ -5302,6 +5434,7 @@ makeup
 makinohara.shizuoka.jp
 makurazaki.kagoshima.jp
 malatvuopmi.no
+malaysiawest-01.azurewebsites.net
 malbork.pl
 malopolska.pl
 malselv.no
@@ -5366,7 +5499,6 @@ matsuzaki.shizuoka.jp
 matta-varjjat.no
 mattel
 mayfirst.info
-mayfirst.org
 mazowsze.pl
 mazury.pl
 mb.ca
@@ -5449,6 +5581,7 @@ messina.it
 messwithdns.com
 meteorapp.com
 mex.com
+mexicocentral-01.azurewebsites.net
 mg
 mg.gov.br
 mg.leg.br
@@ -5650,6 +5783,7 @@ mjøndalen.no
 mk
 mk.eu.org
 mk.ua
+mkm.fan
 mktg.ec
 ml
 mlb
@@ -5845,6 +5979,7 @@ myfritz.link
 myfritz.net
 myftp.biz
 myftp.org
+mygov.scot
 myhome-server.de
 myiphost.com
 myjino.ru
@@ -6205,6 +6340,7 @@ neustar
 new
 news
 news.hu
+newzealandnorth-01.azurewebsites.net
 next
 nextdirect
 nexus
@@ -6360,7 +6496,13 @@ nordre-land.no
 nordreisa.no
 nore-og-uvdal.no
 north-kazakhstan.su
+northcentralus-01.azurewebsites.net
+northcentralusstage-01.azurewebsites.net
+northeastus5-01.azurewebsites.net
+northeurope-01.azurewebsites.net
 norton
+norwayeast-01.azurewebsites.net
+norwaywest-01.azurewebsites.net
 nose.osaka.jp
 nosegawa.nara.jp
 noshiro.akita.jp
@@ -6500,7 +6642,6 @@ odda.no
 odesa.ua
 odessa.ua
 odo.br
-odo.replit.dev
 odont.ec
 oe.yamagata.jp
 of.by
@@ -6614,7 +6755,6 @@ onagawa.miyagi.jp
 oncilla.mythic-beasts.com
 ondigitalocean.app
 one
-onfabrica.com
 ong
 ong.br
 onga.fukuoka.jp
@@ -6625,6 +6765,8 @@ onion
 onjuku.chiba.jp
 onl
 online
+online-server.cloud
+online.ge
 online.th
 onna.okinawa.jp
 ono.fukui.jp
@@ -6644,6 +6786,7 @@ ooshika.nagano.jp
 oow.gov.pl
 opal.ne.jp
 open
+opencloud.me
 opencraft.hosting
 opensocial.site
 opentunnel.xyz
@@ -6906,7 +7049,6 @@ ownprovider.com
 ox.rs
 oxa.cloud
 oy.lc
-oya.to
 oyabe.toyama.jp
 oyama.tochigi.jp
 oyamazaki.kyoto.jp
@@ -6929,7 +7071,6 @@ pa.it
 pa.leg.br
 pa.us
 paas.beebyte.io
-paas.datacenter.fi
 paas.hosted-by-previder.com
 paas.massivegrid.com
 pabianice.pl
@@ -6954,7 +7095,6 @@ paragliding.aero
 parallel.jp
 parasite.jp
 paris
-paris.replit.dev
 parliament.nz
 parma.it
 paroch.k12.ma.us
@@ -6994,7 +7134,6 @@ per.nf
 perma.jp
 perso.ht
 perso.tn
-perspecta.cloud
 perugia.it
 pesaro-urbino.it
 pesarourbino.it
@@ -7026,7 +7165,6 @@ pi.gov.br
 pi.it
 pi.leg.br
 piacenza.it
-picard.replit.dev
 pics
 pictet
 pictures
@@ -7035,7 +7173,6 @@ piebox.site
 piedmont.it
 piemonte.it
 pigboat.jp
-pike.replit.dev
 pila.pl
 pilot.aero
 pimienta.org
@@ -7060,6 +7197,7 @@ pl.ua
 place
 platter-app.dev
 play
+playcode.site
 playit.plus
 playstation
 playstation-cloud.com
@@ -7096,6 +7234,7 @@ pokrovsk.su
 pol.dz
 pol.ht
 pol.tr
+polandcentral-01.azurewebsites.net
 police.uk
 politica.bo
 politie
@@ -7144,7 +7283,6 @@ prd.fr
 prd.km
 prd.mg
 prequalifyme.today
-prerelease.replit.dev
 press
 press.aero
 press.cy
@@ -7195,7 +7333,6 @@ promo
 properties
 property
 protection
-protonet.io
 pru
 prudential
 pruszkow.pl
@@ -7230,6 +7367,9 @@ punyu.jp
 pup.gov.pl
 pupu.jp
 pussycat.jp
+puter.app
+puter.site
+puter.work
 pv.it
 pvh.br
 pvt.ge
@@ -7245,6 +7385,7 @@ pz.it
 q.bg
 qa
 qa2.com
+qatarcentral-01.azurewebsites.net
 qbuser.com
 qc.ca
 qcx.io
@@ -7313,6 +7454,7 @@ rdy.jp
 re
 re.it
 re.kr
+re.no
 read
 read-books.org
 readmyblog.org
@@ -7339,7 +7481,6 @@ red.sv
 redirectme.net
 redmond.wa.us
 redumbrella
-reed.replit.dev
 reg.dk
 reggio-calabria.it
 reggio-emilia.it
@@ -7371,7 +7512,6 @@ repbody.aero
 repl.co
 repl.run
 replit.app
-replit.dev
 report
 republican
 res.aero
@@ -7384,10 +7524,12 @@ reservd.disrec.thingdust.io
 reservd.testing.thingdust.io
 reserve-online.net
 resindevice.io
+resolve.bar
 rest
 restaurant
 restaurant.bj
 resto.bj
+retool.app
 review
 reviews
 revista.bo
@@ -7406,7 +7548,6 @@ ricoh
 rieti.it
 rifu.miyagi.jp
 riik.ee
-riker.replit.dev
 rikubetsu.hokkaido.jp
 rikuzentakata.iwate.jp
 ril
@@ -7442,6 +7583,7 @@ ro.gov.br
 ro.it
 ro.leg.br
 roan.no
+rocketpreview.app
 rocks
 rocky.page
 rodeo
@@ -7684,6 +7826,7 @@ s3-website-ap-northeast-1.amazonaws.com
 s3-website-ap-southeast-1.amazonaws.com
 s3-website-ap-southeast-2.amazonaws.com
 s3-website-eu-west-1.amazonaws.com
+s3-website-jp.object.ncpstorage.com
 s3-website-sa-east-1.amazonaws.com
 s3-website-us-east-1.amazonaws.com
 s3-website-us-gov-west-1.amazonaws.com
@@ -7705,6 +7848,7 @@ s3-website.ca-central-1.amazonaws.com
 s3-website.ca-west-1.amazonaws.com
 s3-website.cn-north-1.amazonaws.com.cn
 s3-website.cn-northwest-1.amazonaws.com.cn
+s3-website.de.object.ncloudstorage.com
 s3-website.dualstack.af-south-1.amazonaws.com
 s3-website.dualstack.ap-northeast-1.amazonaws.com
 s3-website.dualstack.ap-northeast-2.amazonaws.com
@@ -7744,17 +7888,23 @@ s3-website.eu-west-2.amazonaws.com
 s3-website.eu-west-3.amazonaws.com
 s3-website.fr-par.scw.cloud
 s3-website.il-central-1.amazonaws.com
+s3-website.kr.object.fin-ncloudstorage.com
+s3-website.kr.object.gov-ncloudstorage.com
+s3-website.kr.object.ncloudstorage.com
+s3-website.krs.object.gov-ncloudstorage.com
 s3-website.me-central-1.amazonaws.com
 s3-website.me-south-1.amazonaws.com
 s3-website.nl-ams.scw.cloud
 s3-website.pl-waw.scw.cloud
 s3-website.sa-east-1.amazonaws.com
+s3-website.sg.object.ncloudstorage.com
 s3-website.us-east-1.amazonaws.com
 s3-website.us-east-2.amazonaws.com
 s3-website.us-gov-east-1.amazonaws.com
 s3-website.us-gov-west-1.amazonaws.com
 s3-website.us-west-1.amazonaws.com
 s3-website.us-west-2.amazonaws.com
+s3-website.us.object.ncloudstorage.com
 s3.af-south-1.amazonaws.com
 s3.amazonaws.com
 s3.ap-east-1.amazonaws.com
@@ -7978,6 +8128,7 @@ scb
 scbl.fr-par.scw.cloud
 scbl.nl-ams.scw.cloud
 scbl.pl-waw.scw.cloud
+sch.ac
 sch.ae
 sch.bd
 sch.id
@@ -7998,6 +8149,7 @@ schokokeks.net
 scholarships
 school
 school.ge
+school.in
 school.nz
 school.za
 schoolbus.jp
@@ -8013,6 +8165,7 @@ scot
 scrapper-site.net
 scrapping.cc
 scrysec.com
+scw.site
 sd
 sd.cn
 sd.us
@@ -8120,6 +8273,9 @@ sf.no
 sfr
 sg
 sg-1.paas.massivegrid.net
+sg.object.ncloudstorage.com
+sg.object.private.ncloudstorage.com
+sg.objectstorage.ncloud.com
 sh
 sh.cn
 shacknet.nu
@@ -8268,11 +8424,12 @@ sinaapp.com
 singles
 siracusa.it
 sirdal.no
-sisko.replit.dev
 site
+site.hosting-cluster.nl
 site.rb-hosting.io
 site.tb-hosting.com
 site.transip.me
+site.webhosting.be
 siteleaf.net
 sj
 sjc.br
@@ -8387,6 +8544,13 @@ sosa.chiba.jp
 sosnowiec.pl
 soundcast.me
 sourcecraft.site
+southafricanorth-01.azurewebsites.net
+southafricawest-01.azurewebsites.net
+southcentralus-01.azurewebsites.net
+southcentralus2-01.azurewebsites.net
+southeastasia-01.azurewebsites.net
+southeastus5-01.azurewebsites.net
+southindia-01.azurewebsites.net
 sowa.ibaraki.jp
 soy
 sp.gov.br
@@ -8395,6 +8559,7 @@ sp.leg.br
 spa
 space
 space-to-rent.com
+spaincentral-01.azurewebsites.net
 spawnbase.app
 spb.ru
 spb.su
@@ -8403,7 +8568,6 @@ spdns.eu
 spdns.org
 sphinx.mythic-beasts.com
 spjelkavik.no
-spock.replit.dev
 sport
 sport.eg
 sport.hu
@@ -8423,6 +8587,7 @@ srht.site
 srl
 srv.br
 srv.us
+srvdns.de
 sryze.cc
 ss
 ss.it
@@ -8438,7 +8603,6 @@ stackit.zone
 stada
 stage.nodeart.io
 staging.expo.app
-staging.replit.dev
 stalowa-wola.pl
 stange.no
 staples
@@ -8475,6 +8639,7 @@ stord.no
 stordal.no
 store
 store.bb
+store.cv
 store.dk
 store.nf
 store.ro
@@ -8482,7 +8647,6 @@ store.st
 store.ve
 storebase.store
 storfjord.no
-storj.farm
 strand.no
 stranda.no
 strapiapp.com
@@ -8534,10 +8698,13 @@ stuff-4-sale.us
 stufftoread.com
 style
 su
+su.it
 sub.jp
 subsc-pay.com
 subsc-pay.net
 sucks
+sud-sardegna.it
+sudsardegna.it
 sue.fukuoka.jp
 suedtirol.it
 suginami.tokyo.jp
@@ -8549,7 +8716,6 @@ sukumo.kochi.jp
 sula.no
 suldal.no
 suli.hu
-sulu.replit.dev
 sumida.tokyo.jp
 sumita.iwate.jp
 sumomo.ne.jp
@@ -8560,6 +8726,7 @@ sunagawa.hokkaido.jp
 sund.no
 sunndal.no
 sunnyday.jp
+suohkan.no
 supabase.co
 supabase.in
 supabase.net
@@ -8569,6 +8736,7 @@ supply
 support
 support.site
 surf
+surge.sh
 surgery
 surnadal.no
 surveys.so
@@ -8587,12 +8755,16 @@ sveio.no
 svelvik.no
 svn-repos.de
 swatch
+swedencentral-01.azurewebsites.net
+swedensouth-01.azurewebsites.net
 sweetpepper.org
 swidnica.pl
 swidnik.pl
 swiebodzin.pl
 swinoujscie.pl
 swiss
+switzerlandnorth-01.azurewebsites.net
+switzerlandwest-01.azurewebsites.net
 sx
 sx.cn
 sy
@@ -8651,6 +8823,8 @@ taishi.osaka.jp
 taishin.fukushima.jp
 taito.tokyo.jp
 taiwa.miyagi.jp
+taiwannorth-01.azurewebsites.net
+taiwannorthwest-01.azurewebsites.net
 tajimi.gifu.jp
 tajiri.osaka.jp
 taka.hyogo.jp
@@ -8714,7 +8888,6 @@ taranto.it
 target
 targi.pl
 tarnobrzeg.pl
-tarpit.replit.dev
 tarui.gifu.jp
 tarumizu.kagoshima.jp
 tas.au
@@ -8748,7 +8921,6 @@ te.it
 te.ua
 teaches-yoga.com
 team
-teams.replit.dev
 tec.br
 tec.mi.us
 tec.ve
@@ -8814,6 +8986,7 @@ tirol
 tj
 tj.cn
 tjeldsund.no
+tjielte.no
 tjmaxx
 tjome.no
 tjx
@@ -8837,10 +9010,12 @@ tm.se
 tm.za
 tmall
 tmp.br
+tmp.now
 tn
 tn.it
 tn.oxa.cloud
 tn.us
+tnx.ge
 to
 to.gov.br
 to.it
@@ -8975,6 +9150,7 @@ transfer-webapp-fips.us-gov-east-1.on.aws
 transfer-webapp-fips.us-gov-west-1.on.aws
 transfer-webapp.af-south-1.on.aws
 transfer-webapp.ap-east-1.on.aws
+transfer-webapp.ap-east-2.on.aws
 transfer-webapp.ap-northeast-1.on.aws
 transfer-webapp.ap-northeast-2.on.aws
 transfer-webapp.ap-northeast-3.on.aws
@@ -8985,6 +9161,7 @@ transfer-webapp.ap-southeast-2.on.aws
 transfer-webapp.ap-southeast-3.on.aws
 transfer-webapp.ap-southeast-4.on.aws
 transfer-webapp.ap-southeast-5.on.aws
+transfer-webapp.ap-southeast-6.on.aws
 transfer-webapp.ap-southeast-7.on.aws
 transfer-webapp.ca-central-1.on.aws
 transfer-webapp.ca-west-1.on.aws
@@ -8998,6 +9175,7 @@ transfer-webapp.eu-south-2.on.aws
 transfer-webapp.eu-west-1.on.aws
 transfer-webapp.eu-west-2.on.aws
 transfer-webapp.eu-west-3.on.aws
+transfer-webapp.eusc-de-east-1.on.amazonwebservices.eu
 transfer-webapp.il-central-1.on.aws
 transfer-webapp.me-central-1.on.aws
 transfer-webapp.me-south-1.on.aws
@@ -9046,7 +9224,6 @@ trentinoaltoadige.it
 trentinos-tirol.it
 trentinostirol.it
 trentinosud-tirol.it
-trentinosudtirol.it
 trentinosued-tirol.it
 trentinosuedtirol.it
 trentinosüd-tirol.it
@@ -9108,7 +9285,6 @@ tsuyama.okayama.jp
 tt
 tt.im
 tube
-tucker.replit.dev
 tui
 tul.ec
 tula.su
@@ -9162,9 +9338,10 @@ tønsberg.no
 u.bg
 u.channelsdvr.net
 u.se
-u2-local.xnbay.com
-u2.xnbay.com
 ua
+uaecentral-01.azurewebsites.net
+uaenorth-01.azurewebsites.net
+ub.in
 ubank
 ube.yamaguchi.jp
 uber.space
@@ -9181,6 +9358,7 @@ udono.mie.jp
 ueda.nagano.jp
 ueno.gunma.jp
 uenohara.yamanashi.jp
+uenorge.no
 ufcfan.org
 ug
 ug.gov.pl
@@ -9200,12 +9378,14 @@ uk.net
 uk.oxa.cloud
 uk.primetel.cloud
 uk.reclaim.cloud
-uk0.bigv.io
 uki.kumamoto.jp
 ukiha.fukuoka.jp
+uksouth-01.azurewebsites.net
+ukwest-01.azurewebsites.net
 ullensaker.no
 ullensvang.no
 ulsan.kr
+ulstein.no
 ulvik.no
 um.gov.pl
 umaji.kochi.jp
@@ -9277,6 +9457,7 @@ us.gov.pl
 us.in
 us.kg
 us.ngrok.io
+us.object.ncloudstorage.com
 us.org
 us.platform.sh
 us.reclaim.cloud
@@ -9332,7 +9513,6 @@ val-d-aosta.it
 val-daosta.it
 val.run
 vald-aosta.it
-valdaosta.it
 valer.hedmark.no
 valer.ostfold.no
 valle-aosta.it
@@ -9381,6 +9561,7 @@ venice.it
 vennesla.no
 ventures
 verbania.it
+verbano-cusio-ossola.it
 vercel.app
 vercel.dev
 vercel.run
@@ -9435,6 +9616,7 @@ vi
 vi.it
 vi.us
 viajes
+vibehost.space
 vibo-valentia.it
 vibovalentia.it
 vic.au
@@ -9479,7 +9661,6 @@ vladikavkaz.su
 vladimir.ru
 vladimir.su
 vlog.br
-vm.bytemark.co.uk
 vn
 vn.ua
 voagat.no
@@ -9499,7 +9680,7 @@ vp4.me
 vpndns.net
 vpnplus.to
 vps-host.net
-vps.hrsn.au
+vps.hrsn.net
 vps.mcdir.ru
 vr.it
 vs.it
@@ -9556,10 +9737,12 @@ watch
 watches
 watson.jp
 waw.pl
+waw.scw.site
 wazuka.kyoto.jp
 we.bs
 weather
 weatherchannel
+web
 web.app
 web.bo
 web.core.usgovcloudapi.net
@@ -9652,10 +9835,15 @@ weeklylottery.org.uk
 wegrow.pl
 weibo
 weir
-wesley.replit.dev
 west1-us.cloudjiffy.net
+westcentralus-01.azurewebsites.net
+westeurope-01.azurewebsites.net
 westeurope.azurestaticapps.net
+westindia-01.azurewebsites.net
+westus-01.azurewebsites.net
+westus2-01.azurewebsites.net
 westus2.azurestaticapps.net
+westus3-01.azurewebsites.net
 wf
 whitesnow.jp
 whm.fr-par.scw.cloud
@@ -9701,7 +9889,6 @@ wodzislaw.pl
 wolomin.pl
 woltlab-demo.com
 woodside
-worf.replit.dev
 work
 workers.dev
 workinggroup.aero
@@ -9746,7 +9933,6 @@ xii.jp
 xin
 xj.cn
 xmit.dev
-xnbay.com
 xs4all.space
 xtooldevice.com
 xx.kg

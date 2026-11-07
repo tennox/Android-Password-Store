@@ -64,11 +64,10 @@ constructor(
     }
 
   var url
-    get() = settings.getString(PreferenceKeys.GIT_REMOTE_URL)
+    get() = PasswordRepository.getRemoteURI() ?: settings.getString(PreferenceKeys.GIT_REMOTE_URL)
     private set(value) {
       requireNotNull(value) { "Cannot set a null URL" }
       if (value == url) return
-      settings.edit { putString(PreferenceKeys.GIT_REMOTE_URL, value) }
       if (PasswordRepository.isInitialized) PasswordRepository.addRemote("origin", value, true)
       // When the server changes, remote password, multiplexing support and host key file
       // should be deleted/reset.
@@ -87,6 +86,12 @@ constructor(
     get() = settings.getString(PreferenceKeys.GIT_CONFIG_AUTHOR_EMAIL) ?: ""
     set(value) {
       settings.edit { putString(PreferenceKeys.GIT_CONFIG_AUTHOR_EMAIL, value) }
+    }
+
+  var showSshServerResponse
+    get() = settings.getBoolean(PreferenceKeys.GIT_SHOW_SSH_SERVER_RESPONSE, true)
+    set(value) {
+      settings.edit { putBoolean(PreferenceKeys.GIT_SHOW_SSH_SERVER_RESPONSE, value) }
     }
 
   var useMultiplexing
@@ -147,11 +152,12 @@ constructor(
     newAuthMode: AuthMode,
     newUrl: String,
   ): UpdateConnectionSettingsResult {
-    val parsedUrl =
-      runCatching { URIish(newUrl) }
-        .getOrElse {
-          return UpdateConnectionSettingsResult.FailedToParseUrl
-        }
+    val parsedUrl = runCatching {
+      URIish(newUrl)
+    }
+      .getOrElse {
+        return UpdateConnectionSettingsResult.FailedToParseUrl
+      }
     val newProtocol =
       when (parsedUrl.scheme) {
         in listOf("http", "https") -> Protocol.Https

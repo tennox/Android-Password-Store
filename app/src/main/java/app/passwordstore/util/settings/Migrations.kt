@@ -28,9 +28,9 @@ import logcat.logcat
 private const val TAG = "Migrations"
 
 fun runMigrations(
-  filesDirPath: String,
   sharedPrefs: SharedPreferences,
   gitSettings: GitSettings,
+  persistentPassphrases: SharedPreferences,
   context: Context = Application.instance.applicationContext,
   runTest: Boolean = false,
 ) {
@@ -38,12 +38,11 @@ fun runMigrations(
   migrateToHideAll(sharedPrefs)
   migrateToClipboardHistory(sharedPrefs)
   migrateToDiceware(sharedPrefs)
-  removeExternalStorageProperties(sharedPrefs)
   removeCurrentBranchValue(sharedPrefs)
   removePersistentCredentialCache(sharedPrefs, gitSettings, context, runTest)
   if (!runTest) moveToPasswordGeneratorPrefs(sharedPrefs, context)
   deleteKeystoreWrappedEd25519Key(sharedPrefs, context)
-  migrateToFastUnlockOptions(sharedPrefs)
+  migrateToFastUnlockOptions(sharedPrefs, persistentPassphrases)
 }
 
 private fun deleteKeystoreWrappedEd25519Key(sharedPrefs: SharedPreferences, context: Context) {
@@ -219,13 +218,6 @@ private fun migrateToGitUrlBasedConfig(sharedPrefs: SharedPreferences, gitSettin
       }
     }
 
-  sharedPrefs.edit {
-    remove(PreferenceKeys.GIT_REMOTE_LOCATION)
-    remove(PreferenceKeys.GIT_REMOTE_PORT)
-    remove(PreferenceKeys.GIT_REMOTE_SERVER)
-    remove(PreferenceKeys.GIT_REMOTE_USERNAME)
-    remove(PreferenceKeys.GIT_REMOTE_PROTOCOL)
-  }
   if (
     url == null ||
       gitSettings.updateConnectionSettingsIfValid(
@@ -233,9 +225,17 @@ private fun migrateToGitUrlBasedConfig(sharedPrefs: SharedPreferences, gitSettin
         newAuthMode = gitSettings.authMode,
         newUrl = url,
       ) != GitSettings.UpdateConnectionSettingsResult.Valid
-  ) {
+  )
     logcat(TAG, ERROR) { "Failed to migrate to URL-based Git config, generated URL is invalid." }
-  }
+  else
+    sharedPrefs.edit {
+      remove(PreferenceKeys.GIT_REMOTE_LOCATION)
+      remove(PreferenceKeys.GIT_REMOTE_PORT)
+      remove(PreferenceKeys.GIT_REMOTE_SERVER)
+      remove(PreferenceKeys.GIT_REMOTE_USERNAME)
+      remove(PreferenceKeys.GIT_REMOTE_PROTOCOL)
+      putString(PreferenceKeys.GIT_REMOTE_URL, url)
+    }
 }
 
 private fun migrateToHideAll(sharedPrefs: SharedPreferences) {
@@ -269,20 +269,6 @@ private fun migrateToDiceware(sharedPrefs: SharedPreferences) {
   }
 }
 
-private fun removeExternalStorageProperties(prefs: SharedPreferences) {
-  prefs.edit {
-    if (prefs.contains(PreferenceKeys.GIT_EXTERNAL)) {
-      if (prefs.getBoolean(PreferenceKeys.GIT_EXTERNAL, false)) {
-        putBoolean(PreferenceKeys.GIT_EXTERNAL_MIGRATED, true)
-      }
-      remove(PreferenceKeys.GIT_EXTERNAL)
-    }
-    if (prefs.contains(PreferenceKeys.GIT_EXTERNAL_REPO)) {
-      remove(PreferenceKeys.GIT_EXTERNAL_REPO)
-    }
-  }
-}
-
 private fun createEncryptedPreferences(context: Context, fileName: String): SharedPreferences {
   val masterKeyAlias =
     MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
@@ -295,7 +281,11 @@ private fun createEncryptedPreferences(context: Context, fileName: String): Shar
   )
 }
 
-private fun migrateToFastUnlockOptions(sharedPrefs: SharedPreferences) {
+private fun migrateToFastUnlockOptions(
+  sharedPrefs: SharedPreferences,
+  persistentPassphrases: SharedPreferences,
+) {
+  persistentPassphrases.edit { remove("unlock_pin") }
   sharedPrefs.edit {
     if (sharedPrefs.getBoolean(PreferenceKeys.UNLOCK_PASSWORDS_WITH_PIN, false))
       putString(PreferenceKeys.PREF_FAST_UNLOCK_OPTION, "fingerprint")

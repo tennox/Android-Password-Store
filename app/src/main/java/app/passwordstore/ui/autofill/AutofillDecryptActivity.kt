@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
+import android.content.SharedPreferences
 import android.os.Build
 import android.os.Bundle
 import android.view.autofill.AutofillManager
@@ -18,17 +19,20 @@ import app.passwordstore.crypto.errors.IncorrectPassphraseException
 import app.passwordstore.crypto.errors.NoDecryptionKeyAvailableException
 import app.passwordstore.data.passfile.PasswordEntry
 import app.passwordstore.data.repo.PasswordRepository
+import app.passwordstore.injection.prefs.PasswordHistory
 import app.passwordstore.ui.crypto.BasePGPActivity
+import app.passwordstore.util.autofill.AutofillMatcher
 import app.passwordstore.util.autofill.AutofillPreferences
 import app.passwordstore.util.autofill.AutofillResponseBuilder
-import app.passwordstore.util.extensions.snackbar
+import app.passwordstore.util.extensions.base64
 import app.passwordstore.util.extensions.toCharArray
 import app.passwordstore.util.extensions.wipe
 import app.passwordstore.util.settings.PreferenceKeys
 import com.github.androidpasswordstore.autofillparser.AutofillAction
+import com.github.androidpasswordstore.autofillparser.FormOrigin
 import com.github.michaelbull.result.getError
 import com.github.michaelbull.result.getOrThrow
-import com.github.michaelbull.result.onSuccess
+import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -38,12 +42,14 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import kotlinx.coroutines.withContext
 import logcat.LogPriority.ERROR
+import logcat.asLog
 import logcat.logcat
 
 @AndroidEntryPoint
 class AutofillDecryptActivity : BasePGPActivity() {
 
   @Inject lateinit var passwordEntryFactory: PasswordEntry.Factory
+  @PasswordHistory @Inject lateinit var passwordHistory: SharedPreferences
 
   private lateinit var filePath: String
   private lateinit var repositoryPath: String
@@ -71,11 +77,8 @@ class AutofillDecryptActivity : BasePGPActivity() {
       intent?.getBooleanExtra(EXTRA_SEARCH_ACTION, true) ?: throw NullPointerException()
     action = if (isSearchAction) AutofillAction.Search else AutofillAction.Match
     logcat { action.toString() }
-    requireKeysExist {
-      requireDecryptionKeysExist(PasswordRepository.getParentPath(filePath, repositoryPath)) { ids
-        ->
-        getPersistentAndDecrypt(ids)
-      }
+    requireDecryptionKeysExist(PasswordRepository.getParentPath(filePath, repositoryPath)) { ids ->
+      getPersistentAndDecrypt(ids, action = "autofill")
     }
   }
 
@@ -87,51 +90,111 @@ class AutofillDecryptActivity : BasePGPActivity() {
     val encryptedFile = File(filePath)
     val message = withContext(dispatcherProvider.io()) { encryptedFile.readBytes().inputStream() }
     val outputStream = ByteArrayOutputStream()
-    val results = repository.decrypt(passphrases, identifiers, message, outputStream)
+    val results =
+      withContext(dispatcherProvider.io()) {
+        repository.decrypt(passphrases, identifiers, message, outputStream)
+      }
     val lastResult = results.last()
+
     if (lastResult.second.isOk) {
+
       val decryptedEntryBytes = lastResult.second.getOrThrow().toByteArray()
       lastResult.second.getOrThrow().wipe()
       val decryptedEntryChars = decryptedEntryBytes.toCharArray()
       decryptedEntryBytes.wipe()
       val entry = passwordEntryFactory.create(decryptedEntryChars)
       entry.clearExtra()
-      val directoryStructure = AutofillPreferences.directoryStructure(this)
-      val credentials =
-        AutofillPreferences.credentialsFromStoreEntry(
-          this,
-          encryptedFile,
-          entry,
-          directoryStructure,
-        )
-      val fillInDataset =
-        AutofillResponseBuilder.makeFillInDataset(
-          this@AutofillDecryptActivity,
-          credentials,
-          clientState,
-          action,
-        )
-      withContext(dispatcherProvider.main()) {
-        setResult(
-          RESULT_OK,
-          Intent().apply { putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, fillInDataset) },
-        )
-        if (entry.hasTotp()) {
-          val otp = entry.currentOtp
-          val remainingTime = otp.remainingTime.inWholeSeconds
-          copyTextToClipboard(otp.value.toCharArray(), isSensitive = false)
-          otpTimer?.shutdownNow()
-          val otpTimerNew = Executors.newSingleThreadScheduledExecutor()
-          otpTimer = otpTimerNew
-          otpTimerNew.schedule( // refresh otp once
-            { copyTextToClipboard(entry.currentOtp.value.toCharArray(), isSensitive = false) },
-            remainingTime,
-            TimeUnit.SECONDS,
+
+      // no autofill if it is a passkey
+      if (retrievePasskey(entry, stripped = true) != null) {
+        entry.clear()
+
+        AutofillMatcher.updateMatches(this@AutofillDecryptActivity, delete = listOf(encryptedFile))
+
+        onSuccess(lastResult.first) // but pass ID for passphrase caching
+
+        if (!settings.getBoolean(PreferenceKeys.CACHE_PASSPHRASE, false)) {
+          cachedPassphrases.values.forEach { it.wipe() }
+          cachedPassphrases.clear()
+        }
+
+        Snackbar.make(
+            findViewById(android.R.id.content),
+            resources.getString(R.string.password_decryption_no_autofill_with_passkey_error),
+            Snackbar.LENGTH_SHORT,
+          )
+          .addCallback(
+            object : Snackbar.Callback() {
+              override fun onDismissed(transientBottomBar: Snackbar, event: Int) {
+                finish()
+              }
+            }
+          )
+          .show()
+      } else {
+        val directoryStructure = AutofillPreferences.directoryStructure(this)
+        val credentials =
+          AutofillPreferences.credentialsFromStoreEntry(
+            this,
+            encryptedFile,
+            entry,
+            origin,
+            directoryStructure,
+          )
+        val fillInDataset =
+          AutofillResponseBuilder.makeFillInDataset(
+            this@AutofillDecryptActivity,
+            credentials,
+            clientState,
+            action,
+          )
+        withContext(dispatcherProvider.main()) {
+          setResult(
+            RESULT_OK,
+            Intent().apply { putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, fillInDataset) },
+          )
+          if (entry.hasTotp()) {
+            val otp = entry.currentOtp
+            val remainingTime = otp.remainingTime.inWholeSeconds
+            copyTextToClipboard(otp.value.toCharArray(), isSensitive = false)
+            otpTimer?.shutdownNow()
+            val otpTimerNew = Executors.newSingleThreadScheduledExecutor()
+            otpTimer = otpTimerNew
+            otpTimerNew.schedule( // refresh otp once
+              { copyTextToClipboard(entry.currentOtp.value.toCharArray(), isSensitive = false) },
+              remainingTime,
+              TimeUnit.SECONDS,
+            )
+          }
+        }
+
+        passwordHistory.edit { // create/update timestamp on the current password file
+          putString(
+            filePath.base64(),
+            System.currentTimeMillis().toString(),
           )
         }
+
+        onSuccess(lastResult.first) // pass ID for passphrase caching
+
+        if (!settings.getBoolean(PreferenceKeys.CACHE_PASSPHRASE, false)) {
+          cachedPassphrases.values.forEach { it.wipe() }
+          cachedPassphrases.clear()
+        }
+
+        // update autofill suggestion order (add/move to front or remove)
+        formOrigin?.let {
+          if (AutofillPreferences.addQuickSelectButton(this@AutofillDecryptActivity))
+            AutofillMatcher.addMatchFor(this@AutofillDecryptActivity, it, encryptedFile)
+          else
+            AutofillMatcher.updateMatches(
+              this@AutofillDecryptActivity,
+              delete = listOf(encryptedFile),
+            )
+        }
+
+        withContext(dispatcherProvider.main()) { finish() }
       }
-      onSuccess(lastResult.first) // pass ID
-      withContext(dispatcherProvider.main()) { finish() }
     } else {
       passphrases.values.forEach { it?.wipe() }
       if (
@@ -152,30 +215,64 @@ class AutofillDecryptActivity : BasePGPActivity() {
       } else if (
         results.filter { it.second.getError() is NoDecryptionKeyAvailableException }.any()
       ) {
-        snackbar(message = resources.getString(R.string.password_decryption_no_decryption_key))
-        val timer = Executors.newSingleThreadScheduledExecutor()
-        timer.schedule({ finish() }, 4.toLong(), TimeUnit.SECONDS)
+        Snackbar.make(
+            findViewById(android.R.id.content),
+            resources.getString(R.string.password_decryption_no_decryption_key),
+            Snackbar.LENGTH_SHORT,
+          )
+          .addCallback(
+            object : Snackbar.Callback() {
+              override fun onDismissed(transientBottomBar: Snackbar, event: Int) {
+                finish()
+              }
+            }
+          )
+          .show()
       } else {
-        snackbar(message = resources.getString(R.string.password_decryption_unknown_error))
-        val timer = Executors.newSingleThreadScheduledExecutor()
-        timer.schedule({ finish() }, 4.toLong(), TimeUnit.SECONDS)
+        Snackbar.make(
+            findViewById(android.R.id.content),
+            resources.getString(R.string.password_decryption_unknown_error),
+            Snackbar.LENGTH_SHORT,
+          )
+          .addCallback(
+            object : Snackbar.Callback() {
+              override fun onDismissed(transientBottomBar: Snackbar, event: Int) {
+                finish()
+              }
+            }
+          )
+          .show()
       }
-    }
-    if (!settings.getBoolean(PreferenceKeys.CACHE_PASSPHRASE, false)) {
-      cachedPassphrases.values.forEach { it.wipe() }
-      cachedPassphrases.clear()
+
+      results
+        .filter { it.second.getError() is Throwable }
+        .forEach { logcat { it.second.getError()?.asLog() ?: "unknown error" } }
+
+      if (!settings.getBoolean(PreferenceKeys.CACHE_PASSPHRASE, false)) {
+        cachedPassphrases.values.forEach { it.wipe() }
+        cachedPassphrases.clear()
+      }
     }
   }
 
   companion object {
 
+    var origin: String? = null
+    var formOrigin: FormOrigin? = null
     private const val EXTRA_FILE_PATH = "app.passwordstore.autofill.oreo.EXTRA_FILE_PATH"
     private const val EXTRA_SEARCH_ACTION = "app.passwordstore.autofill.oreo.EXTRA_SEARCH_ACTION"
 
-    private var decryptFileRequestCode = 1
+    private var decryptFileRequestCode = 100000
     private var otpTimer: ScheduledExecutorService? = null
 
-    fun makeDecryptFileIntent(file: File, forwardedExtras: Bundle, context: Context): Intent {
+    fun makeDecryptFileIntent(
+      file: File,
+      formOrigin: FormOrigin,
+      forwardedExtras: Bundle,
+      context: Context,
+    ): Intent {
+      origin = formOrigin.getPrettyIdentifier(context, untrusted = false) // web origin or app name
+      this.formOrigin = formOrigin
       return Intent(context, AutofillDecryptActivity::class.java).apply {
         putExtras(forwardedExtras)
         putExtra(EXTRA_SEARCH_ACTION, true)
@@ -183,7 +280,14 @@ class AutofillDecryptActivity : BasePGPActivity() {
       }
     }
 
-    fun makeDecryptFileIntentSender(file: File, context: Context): IntentSender {
+    fun makeDecryptFileIntentSender(
+      file: File,
+      context: Context,
+      formOrigin: FormOrigin,
+    ): IntentSender {
+      origin = formOrigin.getPrettyIdentifier(context, untrusted = false) // web origin or app name
+      this.formOrigin = formOrigin
+
       val intent =
         Intent(context, AutofillDecryptActivity::class.java).apply {
           putExtra(EXTRA_SEARCH_ACTION, false)

@@ -4,7 +4,11 @@
  */
 package app.passwordstore.ui.git.base
 
+import android.Manifest
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
 import app.passwordstore.R
@@ -19,15 +23,23 @@ import app.passwordstore.util.git.operation.PullOperation
 import app.passwordstore.util.git.operation.PushOperation
 import app.passwordstore.util.git.operation.ResetToRemoteOperation
 import app.passwordstore.util.git.operation.SyncOperation
+import app.passwordstore.util.git.sshj.fixUri
 import app.passwordstore.util.settings.GitSettings
 import app.passwordstore.util.settings.PreferenceKeys
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Result
 import com.github.michaelbull.result.andThen
 import com.github.michaelbull.result.mapError
+import com.github.michaelbull.result.onErr
+import com.github.michaelbull.result.onOk
+import com.github.michaelbull.result.runCatching
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
+import java.net.InetSocketAddress
+import java.net.SocketTimeoutException
 import javax.inject.Inject
+import javax.net.SocketFactory
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withContext
 import logcat.asLog
 import logcat.logcat
@@ -35,6 +47,7 @@ import net.schmizz.sshj.common.DisconnectReason
 import net.schmizz.sshj.common.SSHException
 import net.schmizz.sshj.transport.TransportException
 import net.schmizz.sshj.userauth.UserAuthException
+import org.eclipse.jgit.transport.URIish
 
 /**
  * Abstract [AppCompatActivity] that holds some information that is commonly shared across
@@ -42,6 +55,13 @@ import net.schmizz.sshj.userauth.UserAuthException
  */
 @AndroidEntryPoint
 abstract class BaseGitActivity : AppCompatActivity() {
+
+  private var localNetworkAccessSetupCompletion: CompletableDeferred<Unit>? = null
+
+  private val requestLocalNetworkLauncher =
+    registerForActivityResult(RequestPermission()) { _ ->
+      localNetworkAccessSetupCompletion?.complete(Unit)
+    }
 
   /** Enum of possible Git operations than can be run through [launchGitOperation]. */
   enum class GitOp {
@@ -71,14 +91,80 @@ abstract class BaseGitActivity : AppCompatActivity() {
    * @param operation The type of git operation to launch
    */
   suspend fun launchGitOperation(operation: GitOp): Result<Unit, Throwable> {
-    if (gitSettings.url == null) {
-      return Err(IllegalStateException("Git url is not set!"))
+
+    if (gitSettings.url == null)
+      return Err(IllegalStateException(resources.getString(R.string.git_url_not_set_error)))
+
+    val fixedUri = fixUri(URIish(gitSettings.url))
+    val host = fixedUri.host
+
+    // check whether local network access runtime permission needs to be granted (Android 17+)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+
+      var networkPermission = Manifest.permission.ACCESS_LOCAL_NETWORK
+
+      if (checkSelfPermission(networkPermission) != PackageManager.PERMISSION_GRANTED) {
+
+        localNetworkAccessSetupCompletion = CompletableDeferred<Unit>()
+
+        runCatching {
+          withContext(dispatcherProvider.io()) {
+            val port =
+              fixedUri.port.takeUnless { it == -1 }
+                ?: run {
+                  when (fixedUri.scheme) {
+                    "http" -> 80
+                    "https" -> 443
+                    else -> 22
+                  }
+                }
+            val socketFactory = SocketFactory.getDefault()
+            val socket = socketFactory.createSocket()
+            if (!socket.isConnected()) socket.connect(InetSocketAddress(host, port), 5000)
+          }
+        }
+          .onOk {
+            localNetworkAccessSetupCompletion?.complete(Unit)
+          }
+          .onErr { e ->
+            if (e is SocketTimeoutException) {
+              withContext(dispatcherProvider.main()) {
+                MaterialAlertDialogBuilder(this@BaseGitActivity)
+                  .setCancelable(false)
+                  .setTitle(R.string.git_local_network_unreachable_dialog_title)
+                  .setMessage(
+                    resources.getString(
+                      R.string.git_local_network_unreachable_dialog_message,
+                      host,
+                    )
+                  )
+                  .setPositiveButton(R.string.git_local_network_permission_grant) { _, _ ->
+                    requestLocalNetworkLauncher.launch(networkPermission)
+                  }
+                  .setNegativeButton(R.string.git_local_network_permission_skip) { _, _ ->
+                    localNetworkAccessSetupCompletion?.complete(Unit)
+                  }
+                  .show()
+              }
+            } else return Err(e) // something else must have gone wrong
+          }
+      }
     }
+
+    localNetworkAccessSetupCompletion?.await()
+
+    return launchGitOperationWithPermission(operation)
+  }
+
+  private suspend fun launchGitOperationWithPermission(operation: GitOp): Result<Unit, Throwable> {
     if (operation == GitOp.SYNC && !gitSettings.useMultiplexing) {
       // If the server does not support multiple SSH channels per connection, we cannot run
       // a sync operation without reconnecting and thus break sync into its two parts.
-      return launchGitOperation(GitOp.PULL).andThen { launchGitOperation(GitOp.PUSH) }
+      return launchGitOperationWithPermission(GitOp.PULL).andThen {
+        launchGitOperationWithPermission(GitOp.PUSH)
+      }
     }
+
     val op =
       when (operation) {
         GitOp.CLONE -> CloneOperation(this, gitSettings.url ?: throw NullPointerException())
@@ -89,6 +175,7 @@ abstract class BaseGitActivity : AppCompatActivity() {
         GitOp.RESET -> ResetToRemoteOperation(this, remoteBranch)
         GitOp.GC -> GcOperation(this)
       }
+
     return (if (op.requiresAuth) {
         op.executeAfterAuthentication(gitSettings.authMode)
       } else {
@@ -137,19 +224,17 @@ abstract class BaseGitActivity : AppCompatActivity() {
         gitSettings.useMultiplexing = false
         SSHException(
           DisconnectReason.TOO_MANY_CONNECTIONS,
-          "The server does not support multiple Git operations per SSH session. Please try again, a slower fallback mode will be used.",
+          resources.getString(R.string.git_multiplexing_unsupported_error),
         )
       }
       err.message?.contains("int org.eclipse.jgit.lib.AnyObjectId.w1") == true -> {
-        IllegalStateException(
-          "Your local repository appears to be an incomplete Git clone, please delete and re-clone from settings"
-        )
+        IllegalStateException(resources.getString(R.string.git_incomplete_clone_error))
       }
       err is TransportException &&
         err.disconnectReason == DisconnectReason.HOST_KEY_NOT_VERIFIABLE -> {
         SSHException(
           DisconnectReason.HOST_KEY_NOT_VERIFIABLE,
-          "WARNING: The remote host key has changed. If this is expected, please go to Git server settings and clear the saved host key.",
+          resources.getString(R.string.git_hostkey_changed),
         )
       }
       else -> {

@@ -14,10 +14,9 @@
   <!-- Activity names -->
   <string name="action_settings">Ustawienia</string>
   <string name="dialog_delete_title">Katalog już istnieje</string>
-  <string name="dialog_delete_msg">Katalog docelowy już istnieje. Bieżąca wersja obsługuje tylko jedno repozytorium. Czy chcesz usunąć aktualny katalog z repozytorium haseł?\n(%1$s)</string>
+  <string name="dialog_delete_msg">Czy chcesz usunąć aktualny katalog z repozytorium haseł?\n(%1$s)</string>
   <string name="dialog_delete">Usuń katalog</string>
   <string name="dialog_do_not_delete">Anuluj</string>
-  <string name="title_activity_git_clone">Konfiguracja repozytorium</string>
   <string name="title_activity_git_log">Dziennik commitów</string>
   <!-- Password Store -->
   <string name="creation_dialog_text">Zanim dodasz hasło lub rozpoczniesz synchronizację, stwórz albo sklonuj poniżej nowe repozytorium.</string>
@@ -61,7 +60,6 @@
   <string name="crypto_name_hint">Nazwa</string>
   <string name="crypto_pass_label">Hasło</string>
   <string name="crypto_extra_label">Treść dodatkowa</string>
-  <string name="crypto_encrypt_username_label">Szyfruj nazwę użytkownika</string>
   <string name="crypto_select">Wybierz</string>
   <string name="crypto_save">Zapisz</string>
   <string name="crypto_save_and_copy">Zapisz i skopiuj</string>
@@ -74,7 +72,6 @@
   <string name="share_as_plaintext">Udostępnij bez szyfrowania</string>
   <!-- Preferences -->
   <string name="pref_category_repository_title">Repozytorium</string>
-  <string name="pref_edit_git_server_settings">Edytuj ustawienia serwera Git</string>
   <string name="pref_edit_git_config">Konfiguracja lokalnego repo Git &amp; narzędzia</string>
   <string name="pref_import_ssh_key_title">Importuj klucz SSH</string>
   <string name="pref_ssh_keygen_title">Wygeneruj klucz SSH</string>
@@ -177,7 +174,6 @@
   <string name="oreo_autofill_save_app_not_supported">Ta aplikacja nie jest obecnie obsługiwana</string>
   <string name="oreo_autofill_save_passwords_dont_match">Hasła się nie zgadzają</string>
   <string name="oreo_autofill_generate_password">Utwórz wpis</string>
-  <string name="oreo_autofill_max_matches_reached">Osiągnięto maksymalną liczbę dopasowań (%1$d); wyczyść dopasowania przed dodaniem nowych.</string>
   <string name="oreo_autofill_warning_publisher_header">Wydawca tej aplikacji zmienił się od momentu wprowadzenia pierwszego wpisu z hasłem:</string>
   <string name="oreo_autofill_warning_publisher_footer"><b>Obecnie zainstalowana aplikacja może próbować ukraść twoje dane do logowania, udając, że jest zaufaną aplikacją.</b>\n\nSpróbuj odinstalować i ponownie zainstalować aplikację z zaufanego źródła, takiego jak sklep Play Store, Amazon Appstore, F-Droid lub sklep producenta telefonu.</string>
   <string name="oreo_autofill_warning_publisher_install_time">Zainstalowano: %1$s</string>
@@ -258,7 +254,6 @@
   <string name="new_folder_set_gpg_key">Ustaw klucz PGP dla katalogu</string>
   <!-- GitException messages -->
   <string name="git_unknown_error">Nieznany błąd</string>
-  <string name="git_pull_rebase_fail_error">Zaciąganie zmian nie powiodło się, nie jesteś na żadnej gałęzi (detached head). Używając \"Ustawienia &gt; narzędzia Git\", wyślij lokalne zmiany do zdalnego repozytorium na nowej gałęzi i rozwiąż konflikt na komputerze.</string>
   <string name="git_pull_merge_fail_error">Scalanie nie powiodło się, jesteś w stanie konfliktu. TODO: Dodać tryb ratunkową.</string>
   <string name="git_push_nff_error">Operacja wypchnięcia zmian została odrzucona przez zdalne repozytorium. Zaciągnij zmiany przed ponownym wysłaniem. Możesz użyć synchronizacji zamiast pull/push ponieważ zawiera obu te kroki</string>
   <string name="git_push_generic_error">Operacja wypchnięcia zmian została odrzucona przez zdalne repozytorium, powód: %1$s</string>
@@ -299,9 +294,7 @@
   <string name="place_shortcut_on_home_screen">Utwórz skrót na pulpicie</string>
   <string name="password_list_fab_content_description">Utwórz nowe hasło lub folder</string>
   <string name="pgp_key_import_failed">Nie udało się zaimportować klucza PGP</string>
-  <string name="pgp_key_import_failed_replace_message">Znaleziono istniejący klucz z tym identyfikatorem, czy chcesz go zastąpić?</string>
-  <string name="pgp_key_import_succeeded">Pomyślnie zaimportowano klucz PGP</string>
-  <string name="pgp_key_import_succeeded_message">ID zaimportowanego klucza jest podany poniżej, sprawdź go pod kątem poprawności:\n%1$s</string>
+  <string name="pgp_key_import_failed_replace_message">Znaleziono istniejący klucz z tym identyfikatorem:\n\n\t%1$s\n\nCzy chcesz go zastąpić?</string>
   <string name="pref_category_pgp_title">Ustawienia PGP</string>
   <string name="pwgen_some_error_occurred">Wystąpił błąd</string>
   <string name="git_run_gc_job">Uruchom operację sprzątania śmieci</string>

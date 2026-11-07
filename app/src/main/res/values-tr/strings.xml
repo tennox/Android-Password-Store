@@ -15,10 +15,9 @@
 
   <string name="action_settings">Ayarlar</string>
   <string name="dialog_delete_title">Dizin zaten mevcut</string>
-  <string name="dialog_delete_msg">Hedef dizin zaten mevcut. Mevcut sürüm yalnızca tek bir depoyu desteklemektedir. Mevcut şifre deposu dizinini silmek istiyor musunuz?\n(%1$s)</string>
+  <string name="dialog_delete_msg">Mevcut şifre deposu dizinini silmek istiyor musunuz?\n(%1$s)</string>
   <string name="dialog_delete">Dizini sil</string>
   <string name="dialog_do_not_delete">İptal</string>
-  <string name="title_activity_git_clone">Depo bilgileri</string>
   <string name="title_activity_git_config">Git yapılandırması</string>
   <string name="title_activity_git_log">Commit günlüğü</string>
 
@@ -79,7 +78,6 @@
   <string name="crypto_username_hint">Kullanıcı adı</string>
   <string name="crypto_pass_label">Şifre</string>
   <string name="crypto_extra_label">Ekstra içerik</string>
-  <string name="crypto_encrypt_username_label">Kullanıcı adını şifrele</string>
   <string name="crypto_select">Seç</string>
   <string name="crypto_save">Kaydet</string>
   <string name="crypto_save_and_copy">Kaydet ve Kopyala</string>
@@ -95,7 +93,6 @@
 
   <!-- Preferences -->
   <string name="pref_category_repository_title">Depo</string>
-  <string name="pref_edit_git_server_settings">Git sunucu ayarlarını düzenle</string>
   <string name="pref_edit_git_config">Yerel Git yapılandırması ve araçlar</string>
   <string name="pref_import_ssh_key_title">SSH anahtarını içe aktar</string>
   <string name="pref_ssh_keygen_title">SSH anahtar çifti oluştur</string>
@@ -205,7 +202,6 @@
   <!-- Oreo Autofill -->
   <string name="oreo_autofill_select_and_fill_into">Doldurulacak girdiyi seç</string>
   <string name="oreo_autofill_strict_domain_search">Kimlik avına dayanıklı arama</string>
-  <string name="oreo_autofill_match_with">%1$s ile eşleştir</string>
   <string name="oreo_autofill_matches_clear_existing">Mevcut eşleşmeleri temizle</string>
   <string name="oreo_autofill_filter_no_results">Sonuç yok.</string>
   <string name="oreo_autofill_search_in_store">Girdi ara</string>
@@ -213,7 +209,6 @@
   <string name="oreo_autofill_save_app_not_supported">Bu uygulama şu anda desteklenmiyor</string>
   <string name="oreo_autofill_save_passwords_dont_match">Şifreler eşleşmiyor</string>
   <string name="oreo_autofill_generate_password">Girdi oluştur</string>
-  <string name="oreo_autofill_max_matches_reached">Maksimum eşleşme sayısına (%1$d) ulaşıldı; yeni eşleşmeler eklemeden önce mevcutları temizleyin.</string>
   <string name="oreo_autofill_warning_publisher_header">Bu uygulamanın yayıncısı, bir Password Store girdisini onunla ilk ilişkilendirdiğinizden beri değişti:</string>
   <string name="oreo_autofill_warning_publisher_footer"><b>Şu anda yüklü olan uygulama, güvenilir bir uygulama gibi davranarak kimlik bilgilerinizi çalmaya çalışıyor olabilir.</b>\n\nPlay Store, Amazon Appstore, F-Droid veya telefon üreticinizin mağazası gibi güvenilir bir kaynaktan uygulamayı kaldırıp yeniden yüklemeyi deneyin.</string>
   <string name="oreo_autofill_warning_publisher_install_time">Yüklenme tarihi: %1$s</string>
@@ -309,7 +304,6 @@
 
   <!-- GitException messages -->
   <string name="git_unknown_error">Bilinmeyen hata</string>
-  <string name="git_pull_rebase_fail_error">Pull işlemi başarısız oldu, ayrık bir HEAD durumundasınız. "Ayarlar > Git araçları"nı kullanarak değişikliklerinizi uzak depodaki yeni bir dala push\'layın ve çakışmayı bilgisayarınızda çözün.</string>
   <string name="git_pull_merge_fail_error">Merge işlemi başarısız oldu, çakışma durumundasınız. TODO: Bir kurtarma yöntemi ekleyin.</string>
 
   <string name="git_push_nff_error">Push işlemi uzak depo tarafından reddedildi, tekrar push\'lamadan önce pull yapın. Her ikisini de uyguladığı için pull/push yerine Senkronize Et kullanabilirsiniz</string>
@@ -359,9 +353,7 @@
   <string name="pgp_key_backupcode_title">Yedekleme kodu</string>
   <string name="pgp_key_backupcode_confirmation">Yedekleme kodunu not aldım ve güvenli bir yerde sakladım.</string>
   <string name="pgp_key_import_failed">PGP anahtarı içe aktarılamadı</string>
-  <string name="pgp_key_import_failed_replace_message">Bu kimliğe sahip mevcut bir anahtar bulundu, değiştirmek istiyor musunuz?</string>
-  <string name="pgp_key_import_succeeded">PGP anahtarı başarıyla içe aktarıldı</string>
-  <string name="pgp_key_import_succeeded_message">İçe aktarılan anahtarın kimliği aşağıda verilmiştir, lütfen doğruluğunu kontrol edin:\n%1$s</string>
+  <string name="pgp_key_import_failed_replace_message">Bu kimliğe sahip mevcut bir anahtar bulundu:\n\n\t%1$s\n\nDeğiştirmek istiyor musunuz?</string>
   <string name="pgp_key_export_failed">PGP anahtarı dışa aktarılamadı</string>
   <string name="pgp_key_export_succeeded">PGP anahtarı başarıyla dışa aktarıldı</string>
   <string name="pref_category_pgp_title">PGP ayarları</string>
@@ -380,8 +372,8 @@
   <string name="biometric_prompt_description_persistently_cache_password">PGP parolasını şifrele ve cihazda önbelleğe al</string>
   <string name="biometric_prompt_description_unlock_entry">Parmağınızla girdinin kilidini açın</string>
   <string name="pgp_wrong_passphrase_input">Yanlış parola</string>
-  <string name="pgp_id_label">PGP Kimliği: </string>
-  <string name="pgp_id_label_plural">PGP Kimlikleri: </string>
+  <string name="pgp_id_label">PGP Kimliği: %1$s</string>
+  <string name="pgp_id_label_plural">PGP Kimlikleri: %1$s</string>
   <string name="aes_key_invalidated_dialog_title">Uyarı! Yeni parmak izi eklendi</string>
   <string name="aes_key_invalidated_dialog_message">Son kullanımdan bu yana cihaz kilit ayarlarına yeni bir parmak izi kaydedildi. Başka biri tarafından değil, sizin tarafınızdan eklendiğinden emin olun</string>
 

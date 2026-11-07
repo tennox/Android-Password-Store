@@ -22,9 +22,11 @@ import androidx.lifecycle.lifecycleScope
 import app.passwordstore.R
 import app.passwordstore.crypto.PGPIdentifier
 import app.passwordstore.data.crypto.CryptoRepository
+import app.passwordstore.data.passfile.PasswordEntry
 import app.passwordstore.data.repo.PasswordRepository
 import app.passwordstore.injection.prefs.PGPPassphrases
 import app.passwordstore.injection.prefs.SettingsPreferences
+import app.passwordstore.injection.prefs.UnlockPins
 import app.passwordstore.ui.dialogs.PasswordDialog
 import app.passwordstore.ui.pgp.PGPKeyListActivity
 import app.passwordstore.util.auth.BiometricAuthenticator
@@ -32,6 +34,7 @@ import app.passwordstore.util.auth.BiometricAuthenticator.Result as BiometricRes
 import app.passwordstore.util.coroutines.DispatcherProvider
 import app.passwordstore.util.crypto.AESEncryption
 import app.passwordstore.util.crypto.AESEncryption.KeyType
+import app.passwordstore.util.extensions.b64Decode
 import app.passwordstore.util.extensions.clipboard
 import app.passwordstore.util.extensions.commitChange
 import app.passwordstore.util.extensions.getString
@@ -40,8 +43,10 @@ import app.passwordstore.util.extensions.snackbar
 import app.passwordstore.util.extensions.substringBefore
 import app.passwordstore.util.extensions.unsafeLazy
 import app.passwordstore.util.extensions.wipe
+import app.passwordstore.util.passkey.PasskeyCredential
 import app.passwordstore.util.settings.Constants
 import app.passwordstore.util.settings.PreferenceKeys
+import com.github.michaelbull.result.get
 import com.github.michaelbull.result.onErr
 import com.github.michaelbull.result.runCatching
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -53,6 +58,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import kotlin.math.max
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -64,13 +71,15 @@ import logcat.logcat
 open class BasePGPActivity : AppCompatActivity() {
 
   /** Full path to the password file being worked on */
-  val fullPath by unsafeLazy {
-    requireNotNull(intent.getStringExtra(EXTRA_FILE_PATH)) { "${EXTRA_FILE_PATH} is missing" }
+  val fullPath: String by unsafeLazy {
+    intent.getStringExtra(EXTRA_FILE_PATH)
+      ?: PasswordRepository.getRepositoryDirectory().absolutePath
   }
 
   /** Full path to the repository */
-  val repoPath by unsafeLazy {
-    requireNotNull(intent.getStringExtra(EXTRA_REPO_PATH)) { "${EXTRA_REPO_PATH} is missing" }
+  val repoPath: String by unsafeLazy {
+    intent.getStringExtra(EXTRA_REPO_PATH)
+      ?: PasswordRepository.getRepositoryDirectory().absolutePath
   }
 
   protected val relativeParentPath by unsafeLazy {
@@ -118,15 +127,21 @@ open class BasePGPActivity : AppCompatActivity() {
         val subPath = data.getStringExtra("SUB_PATH") ?: return@registerForActivityResult
 
         val gpgIdDir =
-          File(repoRoot, subPath).let { if (it.isFile()) it.getParent() else it.getPath() }
+          File(repoRoot, subPath)
+            .let {
+              if (it.isFile() || !it.exists()) it.getParentFile() else it.getAbsoluteFile()
+            }
+            .also {
+              if (!it.exists()) it.mkdirs() // should not be necessary
+            }
 
         File(gpgIdDir, ".gpg-id")?.let {
           it.writeText(selectedKeyId + "\n")
           runBlocking {
             commitChange(
-              resources.getString(
+              getString(
                 R.string.git_commit_gpg_id,
-                resources.getString(R.string.app_name),
+                getString(R.string.app_name),
               )
             )
           }
@@ -144,6 +159,8 @@ open class BasePGPActivity : AppCompatActivity() {
    * [SharedPreferences] instance used by subclasses for persistent caching of encrypted passphrases
    */
   @PGPPassphrases @Inject lateinit var persistentPassphrases: SharedPreferences
+
+  @UnlockPins @Inject lateinit var unlockPins: SharedPreferences
 
   @Inject lateinit var repository: CryptoRepository
   @Inject lateinit var dispatcherProvider: DispatcherProvider
@@ -198,8 +215,8 @@ open class BasePGPActivity : AppCompatActivity() {
       if (!hasKeys) {
         withContext(dispatcherProvider.main()) {
           openKeyManagerDialog(
-            resources.getString(R.string.no_keys_imported_dialog_title),
-            resources.getString(R.string.no_keys_imported_dialog_message),
+            getString(R.string.no_keys_imported_dialog_title),
+            getString(R.string.no_keys_imported_dialog_message),
           ) {
             keyImportAction.launch(PGPKeyListActivity.newIntent(this@BasePGPActivity))
           }
@@ -221,12 +238,12 @@ open class BasePGPActivity : AppCompatActivity() {
       val (title, message) =
         if (ids == null) {
           // .gpg-id is missing
-          resources.getString(R.string.missing_gpg_id_dialog_title) to
-            resources.getString(R.string.missing_gpg_id_dialog_message)
+          getString(R.string.missing_gpg_id_dialog_title) to
+            getString(R.string.missing_gpg_id_dialog_message)
         } else {
           // .gpg-id contains no or malformed PGP IDs
-          resources.getString(R.string.invalid_gpg_id_dialog_title) to
-            resources.getString(R.string.invalid_gpg_id_dialog_message)
+          getString(R.string.invalid_gpg_id_dialog_title) to
+            getString(R.string.invalid_gpg_id_dialog_message)
         }
       openKeyManagerDialog(title, message) {
         val intent = PGPKeyListActivity.newIntent(this@BasePGPActivity, keySelection = true)
@@ -241,9 +258,9 @@ open class BasePGPActivity : AppCompatActivity() {
          * The app does not provide keys with the requested key IDs; open Key Manager in key
          * creation/import mode and let the user _import_ the needed PGP keys
          */
-        val title = resources.getString(R.string.no_pgp_keys_dialog_title)
+        val title = getString(R.string.no_pgp_keys_dialog_title)
         val missingKeysForIds = ids.joinToString(", ")
-        val message = resources.getString(R.string.no_pgp_keys_dialog_message) + missingKeysForIds
+        val message = getString(R.string.no_pgp_keys_dialog_message, missingKeysForIds)
         openKeyManagerDialog(title, message) {
           keyImportAction.launch(PGPKeyListActivity.newIntent(this@BasePGPActivity))
         }
@@ -264,12 +281,12 @@ open class BasePGPActivity : AppCompatActivity() {
       val (title, message) =
         if (ids == null) {
           // .gpg-id is missing
-          resources.getString(R.string.missing_gpg_id_dialog_title) to
-            resources.getString(R.string.missing_gpg_id_dialog_message)
+          getString(R.string.missing_gpg_id_dialog_title) to
+            getString(R.string.missing_gpg_id_dialog_message)
         } else {
           // .gpg-id contains no or malformed PGP IDs
-          resources.getString(R.string.invalid_gpg_id_dialog_title) to
-            resources.getString(R.string.invalid_gpg_id_dialog_message)
+          getString(R.string.invalid_gpg_id_dialog_title) to
+            getString(R.string.invalid_gpg_id_dialog_message)
         }
       openKeyManagerDialog(title, message) {
         val intent = PGPKeyListActivity.newIntent(this@BasePGPActivity, keySelection = true)
@@ -285,7 +302,7 @@ open class BasePGPActivity : AppCompatActivity() {
          * The app does not provide secret decryption keys with the requested key IDs; open Key
          * Manager in key creation/import mode and let the user _import_ the needed PGP keys
          */
-        val title = resources.getString(R.string.no_decryption_keys_dialog_title)
+        val title = getString(R.string.no_decryption_keys_dialog_title)
         val missingDecKeysForIds =
           if (idsWithKey.isNotEmpty()) {
             // Some keys keys are available, but they are all public
@@ -299,8 +316,7 @@ open class BasePGPActivity : AppCompatActivity() {
             // No keys at all
             ids.joinToString(", ")
           }
-        val message =
-          resources.getString(R.string.no_decryption_keys_dialog_message) + missingDecKeysForIds
+        val message = getString(R.string.no_decryption_keys_dialog_message, missingDecKeysForIds)
         openKeyManagerDialog(title, message) {
           keyImportAction.launch(PGPKeyListActivity.newIntent(this@BasePGPActivity))
         }
@@ -371,7 +387,7 @@ open class BasePGPActivity : AppCompatActivity() {
     charBuf?.array()?.wipe()
     text?.wipe()
     if (showSnackbar && Build.VERSION.SDK_INT < Build.VERSION_CODES.S_V2) {
-      snackbar(message = resources.getString(snackbarTextRes))
+      snackbar(message = getString(snackbarTextRes))
     }
   }
 
@@ -390,7 +406,7 @@ open class BasePGPActivity : AppCompatActivity() {
     val gpgIdentifierFile =
       File(repoRoot, subDir).findTillRoot(".gpg-id", repoRoot)
         ?: run {
-          snackbar(message = resources.getString(R.string.missing_gpg_id))
+          snackbar(message = getString(R.string.missing_gpg_id))
           return null
         }
 
@@ -417,11 +433,11 @@ open class BasePGPActivity : AppCompatActivity() {
 
     if (gpgIdentifiers.isEmpty()) {
       if (shortIdCount == 0 && invalidIdCount == 0) {
-        snackbar(message = resources.getString(R.string.empty_gpg_id))
+        snackbar(message = getString(R.string.empty_gpg_id))
       } else if (shortIdCount > 0 && invalidIdCount == 0) {
-        snackbar(message = resources.getString(R.string.short_gpg_id))
+        snackbar(message = getString(R.string.short_gpg_id))
       } else {
-        snackbar(message = resources.getString(R.string.invalid_gpg_id))
+        snackbar(message = getString(R.string.invalid_gpg_id))
       }
     }
 
@@ -432,7 +448,7 @@ open class BasePGPActivity : AppCompatActivity() {
     val emails = identifiers.map { repository.getEmailFromKeyId(it) }.filterNotNull().distinct()
     if (emails.isEmpty()) return null
     val label = if (emails.size > 1) R.string.pgp_id_label_plural else R.string.pgp_id_label
-    return "${resources.getString(label)} ${emails.joinToString(", ")}"
+    return getString(label, emails.joinToString(", "))
   }
 
   @Suppress("ReturnCount")
@@ -472,129 +488,132 @@ open class BasePGPActivity : AppCompatActivity() {
         var cacheEnabled = bundle.getBoolean(PasswordDialog.PASSWORD_CACHE_KEY)
         lifecycleScope.launch(dispatcherProvider.main()) {
           decryptWithPassphrase(mapOf("" to passphrase), identifiers) { id -> // onSuccess
+            var fastUnlockingSetupCompletion: CompletableDeferred<Unit>? = null
             runCatching {
-                // update temporary passphrase cache
-                val isHardwareBacked = AESEncryption.isHardwareBacked()
-                val encryptedPassphrase = AESEncryption.encrypt(passphrase)
-                if (isHardwareBacked && cacheEnabled && encryptedPassphrase != null)
-                  cachedPassphrases.put(id, encryptedPassphrase)
-                settings.edit {
-                  putBoolean(
-                    PreferenceKeys.CACHE_PASSPHRASE,
-                    isHardwareBacked && cacheEnabled && encryptedPassphrase != null,
-                  )
-                }
+              // update temporary passphrase cache
+              val isHardwareBacked = AESEncryption.isHardwareBacked()
+              val encryptedPassphrase =
+                if (isHardwareBacked && cacheEnabled) AESEncryption.encrypt(passphrase) else null
+              encryptedPassphrase?.let { cachedPassphrases.put(id, it) }
+              settings.edit {
+                putBoolean(PreferenceKeys.CACHE_PASSPHRASE, encryptedPassphrase != null)
+              }
 
-                // update persistent passphrase cache
-                var cipher = // cipher for encrypting the passphrase with biometrics
-                  if (
-                    AESEncryption.isHardwareBacked(KeyType.PERSISTENT_WITH_AUTHENTICATION) &&
-                      BiometricAuthenticator.canAuthenticate(this@BasePGPActivity)
-                  ) {
-                    AESEncryption.getCipher(KeyType.PERSISTENT_WITH_AUTHENTICATION)
-                      ?: run {
-                        if (
-                          settings.getString(PreferenceKeys.PREF_FAST_UNLOCK_OPTION, "disabled") ==
-                            "fingerprint"
-                        )
-                          persistentPassphrases.edit { clear() }
-                        // recover from invalidated AES key
-                        AESEncryption.deleteKey(KeyType.PERSISTENT_WITH_AUTHENTICATION)
-                        AESEncryption.getCipher(KeyType.PERSISTENT_WITH_AUTHENTICATION)
-                      }
-                  } else null
-
+              // update persistent passphrase cache
+              var cipher = // cipher for encrypting the passphrase with biometrics
                 if (
-                  settings.getString(PreferenceKeys.PREF_FAST_UNLOCK_OPTION, "disabled") ==
-                    "fingerprint" && cipher != null
+                  AESEncryption.isHardwareBacked(KeyType.PERSISTENT_WITH_AUTHENTICATION) &&
+                    BiometricAuthenticator.canAuthenticate(this@BasePGPActivity)
                 ) {
-                  BiometricAuthenticator.authenticate(
-                    this@BasePGPActivity,
-                    dialogDescriptionRes =
-                      R.string.biometric_prompt_description_persistently_cache_password,
-                    cipher = cipher,
-                  ) { result ->
-                    if (result is BiometricResult.Success) {
-                      persistentPassphrases.edit {
-                        putString(
-                          id,
-                          AESEncryption.encrypt(
-                              passphrase,
-                              keyType = KeyType.PERSISTENT_WITH_AUTHENTICATION,
-                              cipher = result.cryptoObject?.cipher,
-                            )
-                            ?.concatToString(),
-                        )
-                        putLong(
-                          PreferenceKeys.BIOMETRICS_AND_PIN_LAST_USE,
-                          Instant.now().toEpochMilli(),
-                        )
-                      }
-                    }
-                    passphrase.wipe()
-                  }
-                } else if (
-                  settings.getString(PreferenceKeys.PREF_FAST_UNLOCK_OPTION, "disabled") == "PIN" &&
-                    AESEncryption.isHardwareBacked(KeyType.PERSISTENT)
-                ) {
-                  /* Ask user for setting a PIN if not yet existing, encrypt and store it on the
-                   * device, then update passphrase in cache */
-                  if (persistentPassphrases.getString("unlock_pin", null) == null) {
-                    val pinDialog =
-                      PinDialog.newInstance(
-                        title = resources.getString(R.string.pin_new_entry_title),
-                        description = resources.getString(R.string.pin_new_entry_description),
-                        clearOnDismiss = passphrase,
+                  AESEncryption.getCipher(KeyType.PERSISTENT_WITH_AUTHENTICATION)
+                    ?: run {
+                      if (
+                        settings.getString(PreferenceKeys.PREF_FAST_UNLOCK_OPTION, "disabled") ==
+                          "fingerprint"
                       )
-                    pinDialog.show(supportFragmentManager, "PIN_DIALOG")
-                    pinDialog.setFragmentResultListener(PinDialog.PIN_RESULT_KEY) { key, bundle ->
-                      if (key == PinDialog.PIN_RESULT_KEY) {
-                        val pin =
-                          requireNotNull(bundle.getCharArray(PinDialog.PIN_KEY)) {
-                            "returned PIN is null"
-                          }
-                        if (pin.size >= 4) {
-                          persistentPassphrases.edit {
-                            putString(
-                              "unlock_pin", // reset and prepend PIN attempt counter
-                              AESEncryption.encrypt(
-                                  charArrayOf('0', ':') + pin,
-                                  keyType = KeyType.PERSISTENT,
-                                )
-                                ?.concatToString(),
-                            )
-                            putString(
-                              id,
-                              AESEncryption.encrypt(passphrase, keyType = KeyType.PERSISTENT)
-                                ?.concatToString(),
-                            )
-                            putLong(
-                              PreferenceKeys.BIOMETRICS_AND_PIN_LAST_USE,
-                              Instant.now().toEpochMilli(),
-                            )
-                          }
+                        persistentPassphrases.edit { clear() }
+                      // recover from invalidated AES key
+                      AESEncryption.deleteKey(KeyType.PERSISTENT_WITH_AUTHENTICATION)
+                      AESEncryption.getCipher(KeyType.PERSISTENT_WITH_AUTHENTICATION)
+                    }
+                } else null
+
+              if (
+                settings.getString(PreferenceKeys.PREF_FAST_UNLOCK_OPTION, "disabled") ==
+                  "fingerprint" && cipher != null
+              ) {
+                fastUnlockingSetupCompletion = CompletableDeferred<Unit>()
+                BiometricAuthenticator.authenticate(
+                  this@BasePGPActivity,
+                  dialogDescriptionRes =
+                    R.string.biometric_prompt_description_persistently_cache_password,
+                  cipher = cipher,
+                ) { result ->
+                  if (result is BiometricResult.Success) {
+                    persistentPassphrases.edit {
+                      putString(
+                        id,
+                        AESEncryption.encrypt(
+                            passphrase,
+                            keyType = KeyType.PERSISTENT_WITH_AUTHENTICATION,
+                            cipher = result.cryptoObject?.cipher,
+                          )
+                          ?.concatToString(),
+                      )
+                      putLong(
+                        PreferenceKeys.BIOMETRICS_AND_PIN_LAST_USE,
+                        Instant.now().toEpochMilli(),
+                      )
+                    }
+                  }
+                  passphrase.wipe()
+                  if (result !is BiometricResult.Retry) fastUnlockingSetupCompletion?.complete(Unit)
+                }
+              } else if (
+                settings.getString(PreferenceKeys.PREF_FAST_UNLOCK_OPTION, "disabled") == "PIN" &&
+                  AESEncryption.isHardwareBacked(KeyType.PERSISTENT)
+              ) {
+                /* Ask user for setting a PIN if not yet existing, encrypt and store it on the
+                 * device, then update passphrase in cache */
+                if (unlockPins.getString(id, null) == null) {
+                  fastUnlockingSetupCompletion = CompletableDeferred<Unit>()
+                  val pinDialog =
+                    PinDialog.newInstance(
+                      title = getString(R.string.pin_new_entry_title),
+                      description = getString(R.string.pin_new_entry_description),
+                    )
+                  pinDialog.show(supportFragmentManager, "PIN_DIALOG")
+                  pinDialog.setFragmentResultListener(PinDialog.PIN_RESULT_KEY) { key, bundle ->
+                    if (key == PinDialog.PIN_RESULT_KEY) {
+                      val pin = bundle.getCharArray(PinDialog.PIN_KEY)
+                      if (pin != null && pin.size >= 4) {
+                        unlockPins.edit {
+                          putString(
+                            id, // reset and prepend PIN attempt counter
+                            AESEncryption.encrypt(
+                                charArrayOf('0', ':') + pin,
+                                keyType = KeyType.PERSISTENT,
+                              )
+                              ?.concatToString(),
+                          )
+                        }
+                        persistentPassphrases.edit {
+                          putString(
+                            id,
+                            AESEncryption.encrypt(passphrase, keyType = KeyType.PERSISTENT)
+                              ?.concatToString(),
+                          )
+                          putLong(
+                            PreferenceKeys.BIOMETRICS_AND_PIN_LAST_USE,
+                            Instant.now().toEpochMilli(),
+                          )
                         }
                         pin.wipe()
                       }
                     }
-                  } else {
-                    persistentPassphrases.edit {
-                      putString(
-                        id,
-                        AESEncryption.encrypt(passphrase, keyType = KeyType.PERSISTENT)
-                          ?.concatToString(),
-                      )
-                    }
                     passphrase.wipe()
+                    fastUnlockingSetupCompletion.complete(Unit)
                   }
                 } else {
+                  persistentPassphrases.edit {
+                    putString(
+                      id,
+                      AESEncryption.encrypt(passphrase, keyType = KeyType.PERSISTENT)
+                        ?.concatToString(),
+                    )
+                  }
                   passphrase.wipe()
                 }
+              } else {
+                passphrase.wipe()
               }
+            }
               .onErr { e ->
                 logcat { e.asLog() }
                 passphrase.wipe()
+                fastUnlockingSetupCompletion?.complete(Unit)
               }
+            fastUnlockingSetupCompletion?.await()
           }
         }
       }
@@ -603,7 +622,7 @@ open class BasePGPActivity : AppCompatActivity() {
 
   /* Find persistent PGP passphrases with matching key ID, unlock the first one
    * with biometrics or after PIN verification */
-  protected fun getPersistentAndDecrypt(identifiers: List<PGPIdentifier>) {
+  protected fun getPersistentAndDecrypt(identifiers: List<PGPIdentifier>, action: String? = null) {
     // Detect AES key invalidation due to enrollment of a new fingerprint and emit warning
     if (
       BiometricAuthenticator.canAuthenticate(this@BasePGPActivity) &&
@@ -624,16 +643,23 @@ open class BasePGPActivity : AppCompatActivity() {
     val biometrics_and_pin_last_use =
       persistentPassphrases.getLong(PreferenceKeys.BIOMETRICS_AND_PIN_LAST_USE, 0L)
     val biometrics_and_pin_timeout =
-      settings.getString(PreferenceKeys.BIOMETRICS_AND_PIN_TIMEOUT)?.toLong() ?: 3L
+      settings.getString(PreferenceKeys.BIOMETRICS_AND_PIN_TIMEOUT)?.toLongOrNull()
+        ?: Constants.DEFAULT_BIOMETRICS_AND_PIN_TIMEOUT.toLong()
     if (
       biometrics_and_pin_timeout > 0L &&
         now - biometrics_and_pin_last_use >= TimeUnit.DAYS.toMillis(biometrics_and_pin_timeout)
-    )
+    ) {
       persistentPassphrases.edit { clear() }
+      unlockPins.edit { clear() }
+    }
 
     val persistentIds =
       identifiers.map { it.toString() }.filter { persistentPassphrases.contains(it) }
-    val pinEncrypted = persistentPassphrases.getString("unlock_pin", null)?.toCharArray()
+    val encryptedPins =
+      unlockPins
+        .getAll()
+        .filterKeys { persistentIds.contains(it) }
+        .mapValues { (it.value as String).toCharArray() }
     if (
       !persistentIds.none() &&
         identifiers.map { it.toString() }.filter { cachedPassphrases.containsKey(it) }.none() &&
@@ -667,13 +693,12 @@ open class BasePGPActivity : AppCompatActivity() {
         if (result !is BiometricResult.Retry) decrypt(identifiers)
       }
     } else if (
-      !persistentIds.none() &&
+      !encryptedPins.none() &&
         identifiers.map { it.toString() }.filter { cachedPassphrases.containsKey(it) }.none() &&
         AESEncryption.isHardwareBacked(KeyType.PERSISTENT) &&
-        settings.getString(PreferenceKeys.PREF_FAST_UNLOCK_OPTION, "disabled") == "PIN" &&
-        pinEncrypted != null
+        settings.getString(PreferenceKeys.PREF_FAST_UNLOCK_OPTION, "disabled") == "PIN"
     ) {
-      verifyPin(pinEncrypted, persistentIds, identifiers)
+      verifyPin(encryptedPins, identifiers, action)
     } else {
       decrypt(identifiers)
     }
@@ -681,81 +706,124 @@ open class BasePGPActivity : AppCompatActivity() {
 
   /* Asks for and verifies the user PIN for unlocking a store entry. */
   private fun verifyPin(
-    pinEncrypted: CharArray,
-    ids: List<String>,
+    encryptedPins: Map<String, CharArray>,
     identifiers: List<PGPIdentifier>,
+    action: String?,
     isError: Boolean = false,
   ) {
     val pinDialog =
       PinDialog.newInstance(
-        title = resources.getString(R.string.pin_entry_title),
-        description = resources.getString(R.string.pin_entry_description),
+        title = getString(R.string.pin_entry_title),
+        description =
+          when (action) {
+            "autofill" -> getString(R.string.pin_entry_autofill_description)
+            "passkey" -> getString(R.string.pin_entry_passkey_description)
+            else -> getString(R.string.pin_entry_description)
+          },
       )
     if (isError) pinDialog.setError()
     pinDialog.show(supportFragmentManager, "PIN_DIALOG")
     pinDialog.setFragmentResultListener(PinDialog.PIN_RESULT_KEY) { key, bundle ->
       if (key == PinDialog.PIN_RESULT_KEY) {
-        val pin = requireNotNull(bundle.getCharArray(PinDialog.PIN_KEY)) { "returned PIN is null" }
-        var (pinRetries, cachedPin) =
-          AESEncryption.decrypt(pinEncrypted, keyType = KeyType.PERSISTENT)?.let { cached ->
-            if (cached[1] == ':') {
-              Pair(cached[0].digitToInt(), cached.filterIndexed { i, _ -> i > 1 }.toCharArray())
-            } else {
-              // fix PIN cache that does not have an attempt count prepended (old app version)
-              persistentPassphrases.edit {
-                putString(
-                  "unlock_pin",
-                  AESEncryption.encrypt(
-                      charArrayOf('0', ':') + cached,
-                      keyType = KeyType.PERSISTENT,
-                    )
-                    ?.concatToString(),
-                )
-              }
-              Pair(0, cached)
-            }
-          } ?: Pair(MAX_RETRIES, null)
-        if (cachedPin?.let { it.contentEquals(pin) } ?: false) { // PIN verifies successfully
-          persistentPassphrases.edit {
-            putString(
-              "unlock_pin", // reset to zero and prepend attempt counter
-              AESEncryption.encrypt(charArrayOf('0', ':') + pin, keyType = KeyType.PERSISTENT)
-                ?.concatToString(),
-            )
-            putLong(PreferenceKeys.BIOMETRICS_AND_PIN_LAST_USE, Instant.now().toEpochMilli())
-          }
-          ids.forEach { id ->
-            val passEncrypted = persistentPassphrases.getString(id, null)?.toCharArray()
-            val pass =
-              // re-encrypt passphrase for use until screen-off
-              AESEncryption.encrypt(
-                // decrypt persistently cached passphrase
-                AESEncryption.decrypt(passEncrypted, keyType = KeyType.PERSISTENT)
-              )
-            pass?.let { cachedPassphrases.put(id, it) }
-          }
-          decrypt(identifiers)
-        } else if (
-          cachedPin != null && ++pinRetries < MAX_RETRIES
-        ) { // PIN verification failed, try again
-          val pinEncryptedUpdate =
-            AESEncryption.encrypt(
-              charArrayOf(pinRetries.digitToChar(), ':') + cachedPin,
-              keyType = KeyType.PERSISTENT,
-            )
-          pinEncryptedUpdate?.let { // update PIN cache with incremented attempt counter
-            persistentPassphrases.edit {
-              putString("unlock_pin", pinEncryptedUpdate.concatToString())
-            }
-            verifyPin(pinEncryptedUpdate, ids, identifiers, isError = true)
-          } ?: throw NullPointerException()
-        } else { // PIN verification failed, do not try again
-          persistentPassphrases.edit { clear() } // reset PIN to prevent bruteforcing
+        if (bundle.getBoolean(PinDialog.PIN_CANCEL))
           decrypt(identifiers) // decrypt with passphrase verification
+        else {
+          val pin =
+            requireNotNull(bundle.getCharArray(PinDialog.PIN_KEY)) { "returned PIN is null" }
+          var pinRetries = 0
+
+          var pinOk = false
+          // verify user-entered PIN against cached PINs
+          for ((id, encryptedPin) in encryptedPins) {
+            var cachedPin =
+              AESEncryption.decrypt(encryptedPin, keyType = KeyType.PERSISTENT)?.let { cached ->
+                cached.copyOfRange(cached.indexOf(':') + 1, cached.size).also {
+                  pinRetries =
+                    max(
+                      pinRetries,
+                      cached.copyOfRange(0, cached.indexOf(':')).concatToString().toIntOrNull()
+                        ?: MAX_RETRIES,
+                    )
+                  cached?.wipe()
+                }
+              }
+            pinOk = cachedPin?.let { it.contentEquals(pin) } ?: false
+            cachedPin?.wipe()
+            if (pinOk) {
+              // PIN verifies successfully against one of the cached ones
+              updatePinAttemptCounter(encryptedPins, 0) // reset attempt counter
+              // re-encrypt and cache passphrase temporarily for use until screen-off
+              persistentPassphrases
+                .getString(id, null)
+                ?.toCharArray()
+                ?.let { passEncrypted ->
+                  AESEncryption.decrypt(passEncrypted, keyType = KeyType.PERSISTENT)
+                }
+                ?.let { pass ->
+                  AESEncryption.encrypt(pass)?.let {
+                    cachedPassphrases.put(id, it)
+                  }
+                  pass.wipe()
+                }
+              break
+            }
+          }
+
+          pin.wipe()
+
+          if (pinOk) decrypt(identifiers)
+          else {
+            if (++pinRetries < MAX_RETRIES) { // try again
+              val encryptedPinsUpdated = updatePinAttemptCounter(encryptedPins, pinRetries)
+              verifyPin(encryptedPinsUpdated, identifiers, action, isError = true)
+            } else {
+              // reset PIN and cached passphrase(s) to prevent bruteforcing
+              encryptedPins.keys.forEach { id ->
+                cachedPassphrases.remove(id)
+                persistentPassphrases.edit { remove(id) }
+                unlockPins.edit { remove(id) }
+              }
+              decrypt(identifiers)
+            }
+          }
         }
-        pin.wipe()
       }
     }
+  }
+
+  // updates attempt counter and prepends it to the cached PINs
+  private fun updatePinAttemptCounter(
+    encryptedPins: Map<String, CharArray>,
+    attempts: Int,
+  ): Map<String, CharArray> {
+    var updatedEncryptedPins = mutableMapOf<String, CharArray>()
+    unlockPins.edit {
+      encryptedPins.forEach { id, encryptedPin ->
+        AESEncryption.decrypt(encryptedPin, keyType = KeyType.PERSISTENT)
+          ?.let { cached ->
+            cached.copyOfRange(cached.indexOf(':') + 1, cached.size).also { cached.wipe() }
+          }
+          ?.let { pin ->
+            AESEncryption.encrypt(
+                (attempts.toString() + ":").toCharArray() + pin,
+                keyType = KeyType.PERSISTENT,
+              )
+              ?.let { updated ->
+                putString(id, updated.concatToString())
+                updatedEncryptedPins.put(id, updated)
+              }
+            pin?.wipe()
+          }
+          ?: run {
+            remove(id)
+          }
+      }
+    }
+    if (attempts == 0)
+      persistentPassphrases.edit {
+        putLong(PreferenceKeys.BIOMETRICS_AND_PIN_LAST_USE, Instant.now().toEpochMilli())
+      }
+    return updatedEncryptedPins
   }
 
   protected fun decrypt(identifiers: List<PGPIdentifier>, isError: Boolean = false) {
@@ -785,6 +853,21 @@ open class BasePGPActivity : AppCompatActivity() {
     identifiers: List<PGPIdentifier>,
     onSuccess: suspend (String) -> Unit = {},
   ) {}
+
+  /* parses passkey from data in PasswordEntry's `password' field, returns either
+   * a passkey or null if it's not passkey data but a password */
+  protected fun retrievePasskey(
+    entry: PasswordEntry,
+    stripped: Boolean = false, // whether to wipe private key material
+  ): PasskeyCredential? =
+    entry.password
+      ?.let {
+        val cbor = it.b64Decode()
+        cbor?.let { cb ->
+          PasskeyCredential.fromCbor(cb).get().also { cb.wipe() }
+        }
+      }
+      ?.also { if (stripped) it.clearPrivateKey() }
 
   companion object {
 

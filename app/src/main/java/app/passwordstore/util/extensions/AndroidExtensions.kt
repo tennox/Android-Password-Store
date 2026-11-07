@@ -8,6 +8,7 @@ package app.passwordstore.util.extensions
 import android.app.KeyguardManager
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Context.MODE_PRIVATE
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
@@ -21,7 +22,6 @@ import android.view.View
 import android.view.autofill.AutofillManager
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.Modifier
-import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.fragment.app.FragmentActivity
 import app.passwordstore.BuildConfig
@@ -47,15 +47,27 @@ val Context.keyguardManager: KeyguardManager
 
 /** Get the default [SharedPreferences] instance */
 val Context.sharedPrefs: SharedPreferences
-  get() = getSharedPreferences("${BuildConfig.APPLICATION_ID}_preferences", 0)
+  get() = getSharedPreferences("${BuildConfig.APPLICATION_ID}_preferences", MODE_PRIVATE)
 
 /** Get the persistent passphrases [SharedPreferences] instance */
 val Context.persistentPassphrases: SharedPreferences
-  get() = getSharedPreferences("${BuildConfig.APPLICATION_ID}_passphrases", 0)
+  get() = getSharedPreferences("${BuildConfig.APPLICATION_ID}_passphrases", MODE_PRIVATE)
+
+/** Get the persistent unlock PINs [SharedPreferences] instance */
+val Context.unlockPins: SharedPreferences
+  get() = getSharedPreferences("${BuildConfig.APPLICATION_ID}_unlock_pins", MODE_PRIVATE)
 
 /** Get the persistent Git server secrets [SharedPreferences] instance */
 val Context.gitSecrets: SharedPreferences
-  get() = getSharedPreferences("${BuildConfig.APPLICATION_ID}_git_secrets", 0)
+  get() = getSharedPreferences("${BuildConfig.APPLICATION_ID}_git_secrets", MODE_PRIVATE)
+
+/** Get the persistent pass file timestamps */
+val Context.passwordHistory: SharedPreferences
+  get() = getSharedPreferences("recent_password_history", MODE_PRIVATE)
+
+/** Get the persistent pass file timestamps */
+val Context.credentialUsernames: SharedPreferences
+  get() = getSharedPreferences("credential_usernames", MODE_PRIVATE)
 
 /** Resolve [attr] from the [Context]'s theme */
 fun Context.resolveAttribute(attr: Int): Int {
@@ -89,11 +101,6 @@ suspend fun FragmentActivity.commitChange(message: String): Result<Unit, Throwab
       }
     }
     .execute()
-}
-
-/** Check if [permission] has been granted to the app. */
-fun FragmentActivity.isPermissionGranted(permission: String): Boolean {
-  return ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 }
 
 /**

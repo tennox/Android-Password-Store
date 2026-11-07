@@ -4,6 +4,7 @@
  */
 package app.passwordstore.data.repo
 
+import android.os.Environment
 import androidx.core.content.edit
 import app.passwordstore.Application
 import app.passwordstore.data.password.PasswordItem
@@ -15,6 +16,12 @@ import com.github.michaelbull.result.getOrElse
 import com.github.michaelbull.result.onErr
 import com.github.michaelbull.result.runCatching
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.Paths
+import kotlin.io.path.isDirectory
+import kotlin.io.path.name
+import kotlin.streams.asSequence
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.lib.BranchTrackingStatus
 import org.eclipse.jgit.lib.Constants
@@ -25,6 +32,9 @@ import org.eclipse.jgit.transport.RemoteConfig
 import org.eclipse.jgit.transport.URIish
 
 object PasswordRepository {
+
+  val TYPE_FILE: Int = 1
+  val TYPE_DIR: Int = 2
 
   var repository: Repository? = null
   private val settings by unsafeLazy { Application.instance.sharedPrefs }
@@ -64,52 +74,73 @@ object PasswordRepository {
 
     if (!remotes.contains(name)) {
       runCatching {
-          val uri = URIish(url)
-          val refSpec = RefSpec("+refs/head/*:refs/remotes/$name/*")
+        val uri = URIish(url)
+        val refSpec = RefSpec("+refs/head/*:refs/remotes/$name/*")
 
-          val remoteConfig = RemoteConfig(storedConfig, name)
-          remoteConfig.addFetchRefSpec(refSpec)
-          remoteConfig.addPushRefSpec(refSpec)
-          remoteConfig.addURI(uri)
-          remoteConfig.addPushURI(uri)
+        val remoteConfig = RemoteConfig(storedConfig, name)
+        remoteConfig.addFetchRefSpec(refSpec)
+        remoteConfig.addPushRefSpec(refSpec)
+        remoteConfig.addURI(uri)
+        remoteConfig.addPushURI(uri)
 
-          remoteConfig.update(storedConfig)
+        remoteConfig.update(storedConfig)
 
-          storedConfig.save()
-        }
+        storedConfig.save()
+      }
         .onErr { e -> e.printStackTrace() }
     } else if (replace) {
       runCatching {
-          val uri = URIish(url)
+        val uri = URIish(url)
 
-          val remoteConfig = RemoteConfig(storedConfig, name)
-          // remove the first and eventually the only uri
-          if (remoteConfig.urIs.size > 0) {
-            remoteConfig.removeURI(remoteConfig.urIs[0])
-          }
-          if (remoteConfig.pushURIs.size > 0) {
-            remoteConfig.removePushURI(remoteConfig.pushURIs[0])
-          }
-
-          remoteConfig.addURI(uri)
-          remoteConfig.addPushURI(uri)
-
-          remoteConfig.update(storedConfig)
-
-          storedConfig.save()
+        val remoteConfig = RemoteConfig(storedConfig, name)
+        // remove the first and eventually the only uri
+        if (remoteConfig.urIs.size > 0) {
+          remoteConfig.removeURI(remoteConfig.urIs[0])
         }
+        if (remoteConfig.pushURIs.size > 0) {
+          remoteConfig.removePushURI(remoteConfig.pushURIs[0])
+        }
+
+        remoteConfig.addURI(uri)
+        remoteConfig.addPushURI(uri)
+
+        remoteConfig.update(storedConfig)
+
+        storedConfig.save()
+      }
         .onErr { e -> e.printStackTrace() }
     }
+  }
+
+  /** Retrieves the first URI associated with the current branch's remote */
+  fun getRemoteURI(): String? {
+    val currentBranch = getCurrentBranch() ?: return null
+    val storedConfig = repository?.config ?: return null
+    val remoteName = storedConfig.getString("branch", currentBranch, "remote") ?: "origin"
+
+    return RemoteConfig(storedConfig, remoteName).getURIs().firstOrNull()?.toString()
   }
 
   fun closeRepository() {
     repository?.close()
     repository = null
+    settings.edit {
+      putBoolean(PreferenceKeys.REPOSITORY_INITIALIZED, false)
+      putBoolean(PreferenceKeys.PREF_SHARED_REPO, false)
+    }
   }
 
-  fun getRepositoryDirectory(): File {
-    return File(filesDir.toString(), "/store")
+  fun deleteRepository() {
+    getRepositoryDirectory().let { dir ->
+      dir.deleteRecursively()
+    }
+    closeRepository()
   }
+
+  fun getRepositoryDirectory(): File =
+    if (settings.getBoolean(PreferenceKeys.PREF_SHARED_REPO, false))
+      File(File(Environment.getExternalStorageDirectory(), "PasswordStore"), "store")
+    else File(filesDir, "store")
 
   /* referencePath: /a/b/c
    * /a/b/c/d/e/dir -> /d/e/dir
@@ -163,7 +194,7 @@ object PasswordRepository {
         putBoolean(PreferenceKeys.REPOSITORY_INITIALIZED, true)
       }
     }
-    // Create the repository static variable in PasswordRepository
+    // Create the `repository` static variable in PasswordRepository
     initializeRepository(dir.resolve(".git"))
 
     return repository
@@ -193,18 +224,17 @@ object PasswordRepository {
   }
 
   /** If repo is tracking a remote branch, return commit count to be pushed, zero otherwise */
-  fun getAheadCount(): Int =
-    runCatching {
-        repository?.let { repo ->
-          getCurrentBranch()?.let { branch ->
-            BranchTrackingStatus.of(repo, branch)?.getAheadCount()
-          }
-        } ?: 0
+  fun getAheadCount(): Int = runCatching {
+    repository?.let { repo ->
+      getCurrentBranch()?.let { branch ->
+        BranchTrackingStatus.of(repo, branch)?.getAheadCount()
       }
-      .getOrElse { e ->
-        e.printStackTrace()
-        0
-      }
+    } ?: 0
+  }
+    .getOrElse { e ->
+      e.printStackTrace()
+      0
+    }
 
   /**
    * Gets the .gpg files in a directory
@@ -255,5 +285,50 @@ object PasswordRepository {
     }
     passwordList.sortWith(sortOrder.comparator)
     return passwordList
+  }
+
+  fun findByName(
+    startPath: String,
+    name: String,
+    type: Int = TYPE_DIR or TYPE_FILE,
+    ignoreCase: Boolean = false,
+  ): List<Path> {
+    return Files.walk(Paths.get(startPath)).use { stream ->
+      stream
+        .asSequence()
+        .filter {
+          when (type) {
+            TYPE_FILE -> Files.isRegularFile(it)
+            TYPE_DIR -> Files.isDirectory(it)
+            else -> true
+          }
+        }
+        .filter { it.name.equals(name, ignoreCase = ignoreCase) }
+        .toList()
+    }
+  }
+
+  fun findByParentName(
+    startPath: String,
+    name: String,
+    type: Int = TYPE_DIR or TYPE_FILE,
+    ignoreCase: Boolean = false,
+  ): List<Path> {
+    return Files.walk(Paths.get(startPath)).use { stream ->
+      stream
+        .asSequence()
+        .filter {
+          when (type) {
+            TYPE_FILE -> Files.isRegularFile(it)
+            TYPE_DIR -> Files.isDirectory(it)
+            else -> true
+          }
+        }
+        .filter { path ->
+          val parent: Path? = path.parent
+          parent != null && parent.name.equals(name, ignoreCase = ignoreCase)
+        }
+        .toList()
+    }
   }
 }

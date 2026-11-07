@@ -15,10 +15,9 @@
 
     <string name="action_settings">Configuración</string>
   <string name="dialog_delete_title">El directorio ya existe</string>
-  <string name="dialog_delete_msg">El directorio de destino ya existe. La versión actual solo admite un único almacén. ¿Desea eliminar el directorio actual del almacén de contraseñas?\n(%1$s)</string>
+  <string name="dialog_delete_msg">¿Desea eliminar el directorio actual del almacén de contraseñas?\n(%1$s)</string>
   <string name="dialog_delete">Eliminar directorio</string>
   <string name="dialog_do_not_delete">Cancelar</string>
-  <string name="title_activity_git_clone">Información del repositorio</string>
     <string name="title_activity_git_config">Configuración de Git</string>
     <string name="title_activity_git_log">Registro de commits</string>
 
@@ -80,7 +79,6 @@
   <string name="crypto_username_hint">Usuario</string>
   <string name="crypto_pass_label">Contraseña</string>
   <string name="crypto_extra_label">Contenido extra</string>
-  <string name="crypto_encrypt_username_label">Cifrar Username</string>
   <string name="crypto_select">Seleccionar</string>
   <string name="crypto_save">Guardar</string>
   <string name="crypto_save_and_copy">Guardar y copiar</string>
@@ -96,7 +94,6 @@
 
   <!-- Preferences -->
   <string name="pref_category_repository_title">Repositorio</string>
-  <string name="pref_edit_git_server_settings">Editar la configuración del servidor Git</string>
   <string name="pref_edit_git_config">Configuración y utilidades locales de Git</string>
   <string name="pref_import_ssh_key_title">Importar clave SSH</string>
   <string name="pref_ssh_keygen_title">Generar claves SSH</string>
@@ -209,15 +206,13 @@
   <!-- Oreo Autofill -->
   <string name="oreo_autofill_select_and_fill_into">Seleccione la entrada para completar</string>
   <string name="oreo_autofill_strict_domain_search">Búsqueda resistente al phishing</string>
-  <string name="oreo_autofill_match_with">Match with %1$s</string>
   <string name="oreo_autofill_matches_clear_existing">Borrar coincidencias existentes</string>
   <string name="oreo_autofill_filter_no_results">Sin resultados.</string>
-  <string name="oreo_autofill_search_in_store">Entrada de búsqueda</string>
+  <string name="oreo_autofill_search_in_store">Búsqueda de entrada</string>
   <string name="oreo_autofill_save_internal_error">Error al guardar debido a un error interno</string>
   <string name="oreo_autofill_save_app_not_supported">Esta aplicación no es compatible</string>
   <string name="oreo_autofill_save_passwords_dont_match">Las contraseñas no coinciden</string>
   <string name="oreo_autofill_generate_password">Crear entrada</string>
-  <string name="oreo_autofill_max_matches_reached">Número máximo de coincidencias (%1$d) alcanzadas; Borra las coincidencias antes de agregar otras nuevas.</string>
   <string name="oreo_autofill_warning_publisher_header">El editor de esta aplicación ha cambiado desde que asoció por primera vez una entrada de almacén de contraseñas con ella:</string>
   <string name="oreo_autofill_warning_publisher_footer"><b>Es posible que la aplicación instalada actualmente esté intentando robar sus credenciales haciéndose pasar por una aplicación de confianza.</b>\n\nIntente desinstalar y volver a instalar la aplicación desde una fuente confiable, como Play Store, Amazon Appstore, F-Droid o la tienda del fabricante de su teléfono.</string>
   <string name="oreo_autofill_warning_publisher_install_time">Instalado: %1$s</string>
@@ -314,7 +309,6 @@
 
   <!-- GitException messages -->
   <string name="git_unknown_error">Error desconocido</string>
-  <string name="git_pull_rebase_fail_error">El pull ha fallado, estás en un detached HEAD. Usa "Configuración > Utilidades > Git", guarda tus cambios en el remoto creando una nueva rama y resuelve el conflicto en tu equipo.</string>
   <string name="git_pull_merge_fail_error">El merge ha fallado, estás en un estado de conflicto. TODO: Añadir un método de recuperación.</string>
 
   <string name="git_push_nff_error">Push fue rechazado por el servidor remoto, ejecute pull antes de volver a presionar. Puede usar Sincronizar en lugar de pull/push, ya que implementa ambos</string>
@@ -365,9 +359,7 @@
   <string name="pgp_key_backupcode_title">Código de respaldo</string>
   <string name="pgp_key_backupcode_confirmation">He anotado el código de respaldo y lo he guardado en un lugar seguro.</string>
   <string name="pgp_key_import_failed">No se pudo importar la clave PGP</string>
-  <string name="pgp_key_import_failed_replace_message">Se encontró una clave existente con este ID, ¿desea reemplazarla?</string>
-  <string name="pgp_key_import_succeeded">Clave PGP importada correctamente</string>
-  <string name="pgp_key_import_succeeded_message">El ID de la clave importada se proporciona a continuación, revíselo para verificar que sea correcto:\n%1$s</string>
+  <string name="pgp_key_import_failed_replace_message">Se encontró una clave existente con este ID:\n\n\t%1$s\n\n¿Desea reemplazarla?</string>
   <string name="pgp_key_export_failed">No se pudo exportar la clave PGP</string>
   <string name="pgp_key_export_succeeded">Clave PGP exportada correctamente</string>
   <string name="pgp_full_name_hint">Nombre completo</string>
@@ -409,8 +401,6 @@
   <string name="biometric_prompt_description_persistently_cache_password">Cifrar y almacenar en caché la frase de paso PGP en el dispositivo</string>
   <string name="biometric_prompt_description_unlock_entry">Desbloquea la entrada con tu huella dactilar</string>
   <string name="pgp_wrong_passphrase_input">Frase de paso incorrecta</string>
-  <string name="pgp_id_label">PGP ID: </string>
-  <string name="pgp_id_label_plural">PGP IDs: </string>
   <string name="aes_key_invalidated_dialog_title">¡Advertencia! Se agregó una nueva huella digital</string>
   <string name="aes_key_invalidated_dialog_message">Se ha registrado una nueva huella digital en la configuración de bloqueo del dispositivo desde el último uso. Asegúrese de que lo haya agregado usted y no otra persona</string>
 
