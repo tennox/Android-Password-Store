@@ -552,6 +552,15 @@
   <string name="passkey_caller_request_unsupported">The passkey operation failed because the request is unsupported.</string>
   <string name="passkey_caller_unknown_failure">The passkey operation failed for the following reason:\n\n%1$s</string>
   <string name="passkey_caller_dialog_trust">Trust</string>
-The Passkey operation failed because the request is unsupported.
+
+  <!-- Repository public key check -->
+  <string name="repo_public_keys_missing_title">Missing public keys</string>
+  <string name="repo_public_keys_missing_message">This repository ships public keys that are not present in this device\'s key store:\n\n%1$s\n\nImport them?</string>
+  <string name="repo_public_keys_import">Import</string>
+  <string name="repo_public_keys_not_now">Not now</string>
+  <plurals name="repo_public_keys_import_result">
+    <item quantity="one">Imported %1$d of %2$d public key.</item>
+    <item quantity="other">Imported %1$d of %2$d public keys.</item>
+  </plurals>
 
 </resources>

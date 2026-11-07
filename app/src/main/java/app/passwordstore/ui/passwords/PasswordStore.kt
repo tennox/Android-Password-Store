@@ -13,6 +13,7 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.MenuItem.OnActionExpandListener
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.activity.viewModels
@@ -25,6 +26,8 @@ import androidx.fragment.app.commit
 import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import app.passwordstore.R
+import app.passwordstore.crypto.MissingPublicKey
+import app.passwordstore.crypto.PGPKeyManager
 import app.passwordstore.data.password.PasswordItem
 import app.passwordstore.data.repo.PasswordRepository
 import app.passwordstore.databinding.ActivityPwdstoreBinding
@@ -50,6 +53,7 @@ import app.passwordstore.util.extensions.launchActivity
 import app.passwordstore.util.extensions.listFilesRecursively
 import app.passwordstore.util.extensions.sharedPrefs
 import app.passwordstore.util.extensions.viewBinding
+import app.passwordstore.util.keys.RepoPublicKeyChecker
 import app.passwordstore.util.settings.AuthMode
 import app.passwordstore.util.settings.PreferenceKeys
 import app.passwordstore.util.shortcuts.ShortcutHandler
@@ -65,6 +69,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 import java.lang.Character.UnicodeBlock
 import java.nio.file.Paths
+import java.util.Locale
 import javax.inject.Inject
 import kotlin.io.path.nameWithoutExtension
 import kotlinx.coroutines.launch
@@ -72,6 +77,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import logcat.LogPriority.ERROR
 import logcat.LogPriority.INFO
+import logcat.asLog
 import logcat.logcat
 
 const val PASSWORD_FRAGMENT_TAG = "PasswordsList"
@@ -82,8 +88,10 @@ class PasswordStore : BaseGitActivity() {
   @Inject @PasswordHistory lateinit var passwordHistory: SharedPreferences
   @Inject @CredentialUsernames lateinit var credentialUsernames: SharedPreferences
   @Inject lateinit var shortcutHandler: ShortcutHandler
+  @Inject lateinit var pgpKeyManager: PGPKeyManager
   private lateinit var searchItem: MenuItem
   private val settings by lazy { sharedPrefs }
+  private var repoKeyDialogShowing = false
 
   private val binding by viewBinding(ActivityPwdstoreBinding::inflate)
   private val model: SearchableRepositoryViewModel by viewModels()
@@ -651,6 +659,75 @@ class PasswordStore : BaseGitActivity() {
     }
     supportActionBar?.setDisplayHomeAsUpEnabled(model.canNavigateBack)
     updateFabSync()
+    checkMissingRepoPublicKeys()
+  }
+
+  /**
+   * Checks the public keys shipped with the repository (`.public-keys/`) against the local key
+   * store and offers to import the ones that are missing. Runs after every list refresh, i.e. after
+   * a sync/pull as well as after a manual refresh. The IDs of the key set that was last prompted
+   * about are persisted in [PreferenceKeys.REPO_PUBLIC_KEYS_PROMPTED], so the dialog only reappears
+   * when a sync brings in keys that have not been offered before.
+   */
+  private fun checkMissingRepoPublicKeys() {
+    if (!PasswordRepository.isInitialized || repoKeyDialogShowing) return
+    val missing =
+      RepoPublicKeyChecker.findMissing(PasswordRepository.getRepositoryDirectory(), pgpKeyManager)
+    if (missing.isEmpty()) return
+    val missingIdSet = missing.joinToString(",") { it.keyId.toString() }
+    if (settings.getString(PreferenceKeys.REPO_PUBLIC_KEYS_PROMPTED, "") == missingIdSet) return
+    settings.edit { putString(PreferenceKeys.REPO_PUBLIC_KEYS_PROMPTED, missingIdSet) }
+    val keyList =
+      missing.joinToString("\n\n") { key ->
+        "0x" +
+          key.keyId.toString().uppercase(Locale.ENGLISH) +
+          key.userIds.joinToString("") { userId -> "\n$userId" }
+      }
+    repoKeyDialogShowing = true
+    MaterialAlertDialogBuilder(this)
+      .setTitle(R.string.repo_public_keys_missing_title)
+      .setMessage(getString(R.string.repo_public_keys_missing_message, keyList))
+      .setPositiveButton(R.string.repo_public_keys_import) { _, _ ->
+        importMissingRepoPublicKeys(missing)
+      }
+      .setNegativeButton(R.string.repo_public_keys_not_now, null)
+      .setOnDismissListener { repoKeyDialogShowing = false }
+      .show()
+  }
+
+  private fun importMissingRepoPublicKeys(missing: List<MissingPublicKey>) {
+    var imported = 0
+    missing.forEach { key ->
+      pgpKeyManager
+        .addKey(key.publicKey)
+        .fold(
+          success = { imported++ },
+          failure = {
+            logcat(ERROR) { "Importing repository public key 0x${key.keyId} failed: ${it.asLog()}" }
+          },
+        )
+    }
+    // Persist what is still missing so that failed imports are offered again on the next
+    // refresh, while successfully imported keys are not.
+    val remaining =
+      RepoPublicKeyChecker.findMissing(PasswordRepository.getRepositoryDirectory(), pgpKeyManager)
+    settings.edit {
+      putString(
+        PreferenceKeys.REPO_PUBLIC_KEYS_PROMPTED,
+        remaining.joinToString(",") { it.keyId.toString() },
+      )
+    }
+    Toast.makeText(
+        this,
+        resources.getQuantityString(
+          R.plurals.repo_public_keys_import_result,
+          missing.size,
+          imported,
+          missing.size,
+        ),
+        Toast.LENGTH_LONG,
+      )
+      .show()
   }
 
   private val currentDir: File
