@@ -27,10 +27,12 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import app.passwordstore.R
 import app.passwordstore.data.password.PasswordItem
+import app.passwordstore.data.repo.PasswordRepository
 import app.passwordstore.databinding.ActivityOreoAutofillFilterBinding
 import app.passwordstore.injection.prefs.SettingsPreferences
 import app.passwordstore.util.autofill.AutofillMatcher
 import app.passwordstore.util.autofill.AutofillPreferences
+import app.passwordstore.util.autofill.IgnoredFolders
 import app.passwordstore.util.coroutines.DispatcherProvider
 import app.passwordstore.util.extensions.enableEdgeToEdgeView
 import app.passwordstore.util.extensions.viewBinding
@@ -234,7 +236,15 @@ class AutofillFilterView : AppCompatActivity() {
 
   private suspend fun handleSearchResults() {
     model.searchResult.collect { result ->
-      val list = result.passwordItems
+      // The search-and-fill list is the same kind of suggestion surface as the Datasets the
+      // Autofill framework offers, so entries inside ignored folders stay out of it as well.
+      val repositoryDirectory = PasswordRepository.getRepositoryDirectory()
+      val isSuggestion =
+        IgnoredFolders.suggestionFilter(
+          IgnoredFolders.read(this, repositoryDirectory),
+          repositoryDirectory,
+        )
+      val list = result.passwordItems.filter { isSuggestion(it.file) }
       (binding.rvPassword.adapter as SearchableRepositoryAdapter).submitList(list) {
         binding.rvPassword.scrollToPosition(0)
       }

@@ -309,7 +309,11 @@ class Api30AutofillResponseBuilder private constructor(form: FillableForm) :
       .fold(
         success = { matchedFiles ->
           callback.onSuccess(
-            makeFillResponse(context, fillRequest.inlineSuggestionsRequest, matchedFiles)
+            makeFillResponse(
+              context,
+              fillRequest.inlineSuggestionsRequest,
+              filterIgnoredFolders(context, matchedFiles),
+            )
           )
         },
         failure = { e ->

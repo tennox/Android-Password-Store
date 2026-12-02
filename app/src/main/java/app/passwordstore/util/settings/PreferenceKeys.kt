@@ -32,6 +32,7 @@ object PreferenceKeys {
 
   const val PREF_SHARED_REPO = "pref_shared_repo"
   const val REPO_PUBLIC_KEYS_PROMPTED = "repo_public_keys_prompted"
+  const val IGNORED_FOLDERS = "ignored_folders"
 
   const val GIT_REMOTE_AUTH = "git_remote_auth"
   const val GIT_REMOTE_KEY_TYPE = "git_remote_key_type"

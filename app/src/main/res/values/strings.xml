@@ -158,6 +158,15 @@
   <string name="prefs_repo_not_empty_dialog_summary">The local password repository must be deleted first.</string>
   <string name="prefs_repo_invalid_source_dialog_title">Source directory unusable</string>
   <string name="prefs_repo_invalid_source_dialog_summary">The source directory does not appear to be a valid Git repository: missing .git folder.</string>
+  <string name="pref_ignored_folders_title">Ignored folders</string>
+  <string name="pref_ignored_folders_none_summary">No folder is ignored.</string>
+  <string name="ignored_folders_dialog_title">Ignored folders</string>
+  <string name="ignored_folders_dialog_empty">This repository has no subfolders.</string>
+  <string name="ignored_folders_dialog_hint">Checked folders and everything below them are left out of Autofill suggestions. They stay visible in the store.</string>
+  <plurals name="pref_ignored_folders_count_summary">
+    <item quantity="one">%1$d folder ignored</item>
+    <item quantity="other">%1$d folders ignored</item>
+  </plurals>
   <string name="pref_rebase_on_pull_title">Rebase on pull</string>
   <string name="pref_rebase_on_pull_summary">When pulling or syncing, create a merge commit with upstream changes.</string>
   <string name="pref_rebase_on_pull_summary_on">When pulling or syncing, rebase local commits on the top of the remote repository’s history. (Recommended)</string>

@@ -17,6 +17,7 @@ import com.github.androidpasswordstore.autofillparser.AutofillScenario
 import com.github.androidpasswordstore.autofillparser.Credentials
 import com.github.androidpasswordstore.autofillparser.FillableForm
 import com.github.androidpasswordstore.autofillparser.fillWith
+import java.io.File
 import java.nio.file.Files
 import kotlin.io.path.name
 import kotlin.io.path.nameWithoutExtension
@@ -40,6 +41,21 @@ interface AutofillResponseBuilder {
         if (Files.isRegularFile(it)) it.nameWithoutExtension else it.name
       }
       .distinct()
+
+  /**
+   * Drops entries that live in a folder the user marked as ignored, so that a shared store stops
+   * suggesting entries that are not encrypted for them.
+   *
+   * This deliberately only affects the suggestions derived from matches: the store browser, search
+   * and the "match with" dialog still list every entry, so an ignored folder stays visible and can
+   * be un-ignored.
+   */
+  fun filterIgnoredFolders(context: Context, matchedFiles: List<File>): List<File> {
+    val repositoryDirectory = PasswordRepository.getRepositoryDirectory()
+    val ignoredFolders = IgnoredFolders.read(context, repositoryDirectory)
+    if (ignoredFolders.isEmpty()) return matchedFiles
+    return IgnoredFolders.filterSuggestions(matchedFiles, ignoredFolders, repositoryDirectory)
+  }
 
   companion object {
     fun makeFillInDataset(

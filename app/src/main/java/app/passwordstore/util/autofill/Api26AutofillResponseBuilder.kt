@@ -196,7 +196,9 @@ class Api26AutofillResponseBuilder private constructor(form: FillableForm) :
   override fun fillCredentials(context: Context, fillRequest: FillRequest, callback: FillCallback) {
     AutofillMatcher.getMatchesFor(context, formOrigin)
       .fold(
-        success = { matchedFiles -> callback.onSuccess(makeFillResponse(context, matchedFiles)) },
+        success = { matchedFiles ->
+          callback.onSuccess(makeFillResponse(context, filterIgnoredFolders(context, matchedFiles)))
+        },
         failure = { e ->
           logcat(ERROR) { e.asLog() }
           callback.onSuccess(makePublisherChangedResponse(context, e))

@@ -38,6 +38,7 @@ import app.passwordstore.ui.sshkeygen.PgpAuthKeySelectionActivity
 import app.passwordstore.ui.sshkeygen.ShowSshKeyFragment
 import app.passwordstore.ui.sshkeygen.SshKeyGenActivity
 import app.passwordstore.ui.sshkeygen.SshKeyImportActivity
+import app.passwordstore.util.autofill.IgnoredFolders
 import app.passwordstore.util.coroutines.DispatcherProvider
 import app.passwordstore.util.extensions.credentialUsernames
 import app.passwordstore.util.extensions.getString
@@ -256,6 +257,68 @@ class RepositorySettings(private val activity: FragmentActivity) : SettingsProvi
 
   private var clearSavedPassPref: Preference? = null
 
+  private var ignoredFoldersPref: Preference? = null
+
+  private fun Preference.updateIgnoredFoldersPref() {
+    val repositoryDirectory = PasswordRepository.getRepositoryDirectory()
+    val ignoredCount = IgnoredFolders.read(activity, repositoryDirectory).size
+    val state =
+      if (ignoredCount == 0) activity.getString(R.string.pref_ignored_folders_none_summary)
+      else
+        activity.resources.getQuantityString(
+          R.plurals.pref_ignored_folders_count_summary,
+          ignoredCount,
+          ignoredCount,
+        )
+    summary = state + "\n" + activity.getString(R.string.ignored_folders_dialog_hint)
+    requestRebind()
+  }
+
+  /**
+   * Lists the folders of the repository with a checkbox each, so a folder can be marked as ignored
+   * without having to hunt for it in the store browser.
+   *
+   * Only subfolders are offered; the repository root itself is not, since ignoring everything would
+   * be more confusing than helpful.
+   */
+  private fun showIgnoredFoldersDialog() {
+    val repositoryDirectory = PasswordRepository.getRepositoryDirectory()
+    val folders = IgnoredFolders.subfoldersOf(repositoryDirectory)
+    if (folders.isEmpty()) {
+      MaterialAlertDialogBuilder(activity)
+        .setTitle(R.string.ignored_folders_dialog_title)
+        .setMessage(R.string.ignored_folders_dialog_empty)
+        .setPositiveButton(R.string.dialog_ok) { dialog, _ -> dialog.dismiss() }
+        .show()
+      return
+    }
+    val ignored = IgnoredFolders.read(activity, repositoryDirectory)
+    // A folder inside an ignored folder shows as checked too, so the dialog always presents the
+    // effective state of the whole subtree.
+    val checked =
+      folders.map { folder -> IgnoredFolders.isIgnored(ignored, folder) }.toBooleanArray()
+    val selection =
+      folders.withIndex().associateTo(mutableMapOf()) { (index, folder) ->
+        folder to checked[index]
+      }
+
+    MaterialAlertDialogBuilder(activity)
+      .setTitle(R.string.ignored_folders_dialog_title)
+      .setMultiChoiceItems(folders.toTypedArray(), checked) { _, which, isChecked ->
+        selection[folders[which]] = isChecked
+      }
+      .setPositiveButton(R.string.dialog_ok) { _, _ ->
+        IgnoredFolders.write(
+          activity,
+          repositoryDirectory,
+          IgnoredFolders.reconcile(folders, selection),
+        )
+        ignoredFoldersPref?.updateIgnoredFoldersPref()
+      }
+      .setNegativeButton(R.string.dialog_cancel) { dialog, _ -> dialog.dismiss() }
+      .show()
+  }
+
   val sshKeyAction =
     activity.registerForActivityResult(StartActivityForResult()) {
       showSshKeyPref?.updateShowSshKeyPref()
@@ -388,6 +451,15 @@ class RepositorySettings(private val activity: FragmentActivity) : SettingsProvi
           true
         }
       }
+      ignoredFoldersPref =
+        pref(PreferenceKeys.IGNORED_FOLDERS) {
+          titleRes = R.string.pref_ignored_folders_title
+          onClick {
+            showIgnoredFoldersDialog()
+            true
+          }
+          updateIgnoredFoldersPref()
+        }
       pref(PreferenceKeys.IMPORT_PASSWORDS) {
         titleRes = R.string.prefs_import_passwords_title
         summaryRes = R.string.prefs_import_passwords_summary
