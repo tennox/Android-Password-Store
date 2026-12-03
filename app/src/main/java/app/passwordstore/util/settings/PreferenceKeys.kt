@@ -31,6 +31,8 @@ object PreferenceKeys {
   const val GIT_SHOW_SSH_SERVER_RESPONSE = "git_show_ssh_server_response"
 
   const val PREF_SHARED_REPO = "pref_shared_repo"
+  const val PREF_REPO_PATH = "pref_repo_path"
+  const val REPOSITORY_LOCATION = "repository_location"
   const val REPO_PUBLIC_KEYS_PROMPTED = "repo_public_keys_prompted"
   const val IGNORED_FOLDERS = "ignored_folders"
 

@@ -12,6 +12,7 @@ import app.passwordstore.util.extensions.sharedPrefs
 import app.passwordstore.util.extensions.unsafeLazy
 import app.passwordstore.util.settings.PasswordSortOrder
 import app.passwordstore.util.settings.PreferenceKeys
+import app.passwordstore.util.settings.RepositoryLocation
 import com.github.michaelbull.result.getOrElse
 import com.github.michaelbull.result.onErr
 import com.github.michaelbull.result.runCatching
@@ -138,9 +139,12 @@ object PasswordRepository {
   }
 
   fun getRepositoryDirectory(): File =
-    if (settings.getBoolean(PreferenceKeys.PREF_SHARED_REPO, false))
-      File(File(Environment.getExternalStorageDirectory(), "PasswordStore"), "store")
-    else File(filesDir, "store")
+    RepositoryLocation.resolve(
+      configuredPath = settings.getString(PreferenceKeys.PREF_REPO_PATH, null),
+      shared = settings.getBoolean(PreferenceKeys.PREF_SHARED_REPO, false),
+      filesDir = filesDir,
+      externalStorage = Environment.getExternalStorageDirectory(),
+    )
 
   /* referencePath: /a/b/c
    * /a/b/c/d/e/dir -> /d/e/dir

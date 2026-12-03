@@ -13,12 +13,16 @@ import android.content.pm.ShortcutManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.provider.DocumentsContract
+import android.widget.Button
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
+import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
+import androidx.core.widget.doAfterTextChanged
 import androidx.documentfile.provider.DocumentFile
 import androidx.fragment.app.FragmentActivity
 import androidx.work.CoroutineWorker
@@ -51,10 +55,14 @@ import app.passwordstore.util.extensions.unsafeLazy
 import app.passwordstore.util.git.sshj.SshKey
 import app.passwordstore.util.settings.GitSettings
 import app.passwordstore.util.settings.PreferenceKeys
+import app.passwordstore.util.settings.RepositoryLocation
+import app.passwordstore.util.settings.RepositoryPathCheck
 import com.github.michaelbull.result.fold
 import com.github.michaelbull.result.onErr
 import com.github.michaelbull.result.runCatching
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -66,6 +74,7 @@ import de.Maxr1998.modernpreferences.helpers.pref
 import de.Maxr1998.modernpreferences.helpers.subScreen
 import de.Maxr1998.modernpreferences.helpers.switch
 import de.Maxr1998.modernpreferences.preferences.SwitchPreference
+import java.io.File
 import java.io.IOException
 import java.nio.file.FileVisitResult
 import java.nio.file.Files
@@ -216,6 +225,308 @@ class RepositorySettings(private val activity: FragmentActivity) : SettingsProvi
         workManager.enqueueUniqueWork("IMPORT_STORE", ExistingWorkPolicy.REPLACE, importWork)
       }
     }
+
+  private var repositoryLocationPref: Preference? = null
+  private var repositoryPathDialog: AlertDialog? = null
+  private var repositoryPathContainer: TextInputLayout? = null
+  private var repositoryPathEditText: TextInputEditText? = null
+
+  private val pickRepositoryDirectoryAction =
+    activity.registerForActivityResult(
+      object : ActivityResultContracts.OpenDocumentTree() {
+        override fun createIntent(context: Context, input: Uri?): Intent {
+          return super.createIntent(context, input).apply {
+            flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
+          }
+        }
+      }
+    ) { uri: Uri? ->
+      if (uri == null) return@registerForActivityResult
+      val container = repositoryPathContainer ?: return@registerForActivityResult
+      val editText = repositoryPathEditText ?: return@registerForActivityResult
+      val path = pathFromTreeUri(uri)
+      if (path == null) {
+        container.error = activity.getString(R.string.prefs_repository_location_browse_unsupported)
+      } else {
+        editText.setText(path)
+        editText.setSelection(path.length)
+      }
+    }
+
+  private val requestStorageAccessAction =
+    activity.registerForActivityResult(StartActivityForResult()) { applyPendingRepositoryPath() }
+
+  private val requestPathPermissionsAction =
+    activity.registerForActivityResult(RequestMultiplePermissions()) {
+      applyPendingRepositoryPath()
+    }
+
+  /**
+   * Whether this process may read paths outside the app's own directories. Locations elsewhere on
+   * shared storage are only reachable with the all-files access permission on Android 11+ and the
+   * legacy external storage permission below that.
+   */
+  private fun hasStorageAccess(): Boolean =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) Environment.isExternalStorageManager()
+    else
+      activity.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+        PackageManager.PERMISSION_GRANTED
+
+  private fun privateDirs(): List<File> =
+    listOfNotNull(
+      activity.filesDir,
+      activity.cacheDir,
+      activity.noBackupFilesDir,
+      activity.getExternalFilesDir(null),
+      activity.getExternalCacheDir(),
+    )
+
+  private fun requestStorageAccess() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      requestStorageAccessAction.launch(
+        Intent(
+          android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+          "package:${BuildConfig.APPLICATION_ID}".toUri(),
+        )
+      )
+    } else {
+      requestPathPermissionsAction.launch(
+        arrayOf(
+          Manifest.permission.READ_EXTERNAL_STORAGE,
+          Manifest.permission.WRITE_EXTERNAL_STORAGE,
+        )
+      )
+    }
+  }
+
+  /** Re-runs the submission after the storage permission dialog, keeping the typed path posted. */
+  private fun applyPendingRepositoryPath() {
+    if (hasStorageAccess()) {
+      submitRepositoryPath()
+    } else {
+      val input = repositoryPathEditText?.text?.toString()?.trim().orEmpty()
+      repositoryPathContainer?.error =
+        activity.getString(R.string.prefs_repository_location_error_permission, input)
+    }
+  }
+
+  private fun Preference.updateRepositoryLocationPref() {
+    summary = PasswordRepository.getRepositoryDirectory().absolutePath
+    requestRebind()
+  }
+
+  /**
+   * Turns the tree URI the picker returns into a filesystem path, or null for URI-only providers.
+   */
+  private fun pathFromTreeUri(uri: Uri): String? {
+    val documentId =
+      try {
+        DocumentsContract.getTreeDocumentId(uri)
+      } catch (e: Exception) {
+        logcat { e.asLog() }
+        null
+      } ?: return null
+    return RepositoryLocation.pathForDocumentId(
+      documentId,
+      Environment.getExternalStorageDirectory(),
+    ) { volumeId ->
+      File("/storage", volumeId).takeIf { it.isDirectory }
+    }
+  }
+
+  private fun showRepositoryLocationDialog() {
+    val currentPath = PasswordRepository.getRepositoryDirectory().absolutePath
+    val view = activity.layoutInflater.inflate(R.layout.dialog_repository_path, null)
+    val container = view.findViewById<TextInputLayout>(R.id.repo_path_container)
+    val editText = view.findViewById<TextInputEditText>(R.id.repo_path_text)
+    editText.setText(currentPath)
+    editText.setSelection(currentPath.length)
+    repositoryPathContainer = container
+    repositoryPathEditText = editText
+
+    val dialog =
+      MaterialAlertDialogBuilder(activity)
+        .setTitle(R.string.prefs_repository_location_title)
+        .setView(view)
+        .setPositiveButton(R.string.dialog_apply, null)
+        .setNeutralButton(R.string.prefs_repository_location_browse, null)
+        .setNegativeButton(R.string.dialog_cancel) { dialogWindow, _ -> dialogWindow.dismiss() }
+        .create()
+    repositoryPathDialog = dialog
+
+    var applyButton: Button? = null
+    editText.doAfterTextChanged {
+      container.error = null
+      applyButton?.setText(applyButtonLabel(it?.toString().orEmpty()))
+    }
+    dialog.setOnShowListener {
+      applyButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+      applyButton?.setText(applyButtonLabel(editText.text?.toString().orEmpty()))
+      applyButton?.setOnClickListener { submitRepositoryPath() }
+      dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+        pickRepositoryDirectoryAction.launch(null)
+      }
+    }
+    dialog.setOnDismissListener {
+      repositoryPathDialog = null
+      repositoryPathContainer = null
+      repositoryPathEditText = null
+    }
+    dialog.show()
+  }
+
+  /**
+   * "Apply", or "Create & apply" when the typed directory does not exist yet but can be created.
+   */
+  private fun applyButtonLabel(input: String): CharSequence {
+    val creatable =
+      input.trim().isNotEmpty() &&
+        RepositoryLocation.checkDirectory(input) is RepositoryPathCheck.Creatable
+    return activity.getString(
+      if (creatable) R.string.prefs_repository_location_create_and_apply else R.string.dialog_apply
+    )
+  }
+
+  private fun submitRepositoryPath() {
+    val container = repositoryPathContainer ?: return
+    val input = repositoryPathEditText?.text?.toString()?.trim().orEmpty()
+    if (input.isEmpty()) {
+      // An empty field is a deliberate reset to the location the app picks itself.
+      applyRepositoryPath(null)
+      return
+    }
+    if (!input.startsWith("/")) {
+      container.error = activity.getString(R.string.prefs_repository_location_error_relative)
+      return
+    }
+    if (
+      RepositoryLocation.needsStoragePermission(File(input), privateDirs()) && !hasStorageAccess()
+    ) {
+      requestStorageAccess()
+      return
+    }
+    when (val check = RepositoryLocation.checkDirectory(input)) {
+      is RepositoryPathCheck.Usable -> applyRepositoryPath(check.dir.absolutePath)
+      is RepositoryPathCheck.Creatable -> {
+        if (check.dir.mkdirs()) {
+          applyRepositoryPath(check.dir.absolutePath)
+        } else {
+          container.error =
+            activity.getString(
+              R.string.prefs_repository_location_error_create_failed,
+              check.dir.absolutePath,
+            )
+        }
+      }
+      is RepositoryPathCheck.NotADirectory ->
+        container.error =
+          activity.getString(
+            R.string.prefs_repository_location_error_not_a_directory,
+            check.dir.absolutePath,
+          )
+      is RepositoryPathCheck.Unreadable ->
+        container.error =
+          activity.getString(
+            R.string.prefs_repository_location_error_unreadable,
+            check.dir.absolutePath,
+          )
+      is RepositoryPathCheck.NotWritable ->
+        container.error =
+          activity.getString(
+            R.string.prefs_repository_location_error_not_writable,
+            check.dir.absolutePath,
+          )
+      is RepositoryPathCheck.MissingParent ->
+        container.error =
+          activity.getString(
+            R.string.prefs_repository_location_error_missing_parent,
+            check.dir.absolutePath,
+          )
+      is RepositoryPathCheck.NotAbsolute ->
+        container.error = activity.getString(R.string.prefs_repository_location_error_relative)
+    }
+  }
+
+  /**
+   * Points the app at [configuredPath] (null: the default location), moving an existing store along
+   * so no data is stranded behind the old path.
+   */
+  private fun applyRepositoryPath(configuredPath: String?) {
+    val previousDir = PasswordRepository.getRepositoryDirectory()
+    val targetDir =
+      configuredPath?.let(::File)
+        ?: RepositoryLocation.defaultDirectory(
+          shared = activity.sharedPrefs.getBoolean(PreferenceKeys.PREF_SHARED_REPO, false),
+          filesDir = activity.filesDir,
+          externalStorage = Environment.getExternalStorageDirectory(),
+        )
+    val previousHasStore = previousDir.isDirectory && previousDir.listFiles()?.isNotEmpty() == true
+    val targetIsEmpty = targetDir.listFiles()?.isEmpty() != false
+    if (previousDir.absolutePath != targetDir.absolutePath && previousHasStore && targetIsEmpty) {
+      MaterialAlertDialogBuilder(activity)
+        .setTitle(R.string.prefs_repository_location_move_title)
+        .setMessage(
+          activity.getString(
+            R.string.prefs_repository_location_move_message,
+            previousDir.absolutePath,
+            targetDir.absolutePath,
+          )
+        )
+        .setPositiveButton(R.string.prefs_repository_location_move_confirm) { _, _ ->
+          if (moveRepository(previousDir, targetDir)) {
+            persistRepositoryPath(configuredPath, targetDir)
+          } else {
+            activity.snackbar(
+              message =
+                activity.getString(
+                  R.string.prefs_repository_location_move_failed,
+                  targetDir.absolutePath,
+                )
+            )
+          }
+        }
+        .setNegativeButton(R.string.dialog_cancel) { dialogWindow, _ -> dialogWindow.dismiss() }
+        .show()
+      return
+    }
+    persistRepositoryPath(configuredPath, targetDir)
+  }
+
+  private fun persistRepositoryPath(configuredPath: String?, targetDir: File) {
+    val shared = RepositoryLocation.needsStoragePermission(targetDir, privateDirs())
+    activity.sharedPrefs.edit {
+      if (configuredPath == null) remove(PreferenceKeys.PREF_REPO_PATH)
+      else putString(PreferenceKeys.PREF_REPO_PATH, configuredPath)
+      putBoolean(PreferenceKeys.PREF_SHARED_REPO, shared)
+      putBoolean(PreferenceKeys.REPO_CHANGED, true)
+    }
+    // Re-read the store from its new location; the password list picks the change up on resume.
+    PasswordRepository.initialize()
+    sharedRepoPref?.run {
+      checked = shared
+      requestRebind()
+    }
+    repositoryLocationPref?.updateRepositoryLocationPref()
+    repositoryPathDialog?.dismiss()
+    activity.snackbar(
+      message =
+        activity.getString(R.string.prefs_repository_location_applied, targetDir.absolutePath)
+    )
+  }
+
+  private fun moveRepository(from: File, to: File): Boolean {
+    if (to.exists() && !to.delete()) return false
+    if (from.renameTo(to)) return true
+    return try {
+      from.copyRecursively(to, overwrite = true)
+      from.deleteRecursively()
+      true
+    } catch (e: IOException) {
+      logcat { e.asLog() }
+      to.deleteRecursively()
+      false
+    }
+  }
 
   private fun Preference.updateProxyPref() {
     titleRes = R.string.pref_edit_proxy_settings
@@ -440,6 +751,16 @@ class RepositorySettings(private val activity: FragmentActivity) : SettingsProvi
 
             false
           }
+        }
+
+      repositoryLocationPref =
+        pref(PreferenceKeys.REPOSITORY_LOCATION) {
+          titleRes = R.string.prefs_repository_location_title
+          onClick {
+            showRepositoryLocationDialog()
+            true
+          }
+          updateRepositoryLocationPref()
         }
 
       pref(PreferenceKeys.EXPORT_PASSWORDS) {
